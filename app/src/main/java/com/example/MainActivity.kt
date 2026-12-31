@@ -24,6 +24,7 @@ import com.example.data.GameScreenRoute
 import com.example.data.cloud.CloudSaveRepository
 import com.example.data.cloud.attemptAutoSignIn
 import com.example.data.cloud.authStateFlow
+import com.example.data.cloud.isFirebaseConfigured
 import com.example.data.cloud.signOut
 import com.example.data.db.GameDatabase
 import com.example.data.db.GameRepository
@@ -59,6 +60,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppContent() {
     val context = LocalContext.current
+    if (!isFirebaseConfigured(context)) {
+        AuthTitleScreen(onAuthSuccess = {})
+        return
+    }
+
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val currentUser by remember { Firebase.auth.authStateFlow() }

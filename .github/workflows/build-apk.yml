@@ -42,11 +42,16 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ ! -f "app/google-services.json" ] && [ -n "$GOOGLE_SERVICES_JSON_SECRET" ]; then
-            if printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" | grep -q '"project_info"'; then
-              printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" > app/google-services.json
+          if [ ! -f "app/google-services.json" ]; then
+            if [ -n "$GOOGLE_SERVICES_JSON_SECRET" ]; then
+              if printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" | grep -q '"project_info"'; then
+                printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" > app/google-services.json
+              else
+                printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" | tr -d '\r\n ' | base64 --decode > app/google-services.json
+              fi
+              echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
             else
-              printf '%s' "$GOOGLE_SERVICES_JSON_SECRET" | tr -d '\r\n ' | base64 --decode > app/google-services.json
+              echo "::warning::app/google-services.json missing and GOOGLE_SERVICES_JSON secret not set. APK will compile, but Firebase/Google Sign-In require adding GOOGLE_SERVICES_JSON secret."
             fi
           fi
 
