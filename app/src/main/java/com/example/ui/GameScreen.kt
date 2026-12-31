@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,10 +83,13 @@ import kotlin.math.hypot
 fun GameScreen(
     hud: GameHudState,
     viewModel: GameViewModel,
-    onSignOut: () -> Unit
+    onSignOut: (() -> Unit)?
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var glViewRef by remember { mutableStateOf<GLSurfaceView?>(null) }
+    val settings by viewModel.settingsState.collectAsState()
+    var showPauseSettings by remember { mutableStateOf(false) }
+    var showPauseTutorials by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -123,10 +127,11 @@ fun GameScreen(
             },
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(settings.cameraSensitivity, settings.invertCameraOrbit) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
-                        viewModel.addCameraOrbit(-dragAmount.x * 0.0045f)
+                        val sign = if (settings.invertCameraOrbit) 1f else -1f
+                        viewModel.addCameraOrbit(dragAmount.x * 0.0045f * settings.cameraSensitivity * sign)
                     }
                 }
         )
@@ -256,7 +261,7 @@ fun GameScreen(
                     )
                 }
 
-                if (hud.radioOn) {
+                if (hud.radioOn && settings.showRadioTicker) {
                     val ch = hud.radioChannels.getOrElse(hud.activeRadioIndex) { hud.radioChannels.first() }
                     Text(
                         text = "${ch.frequency}: ${ch.currentBroadcast}",
@@ -553,11 +558,26 @@ fun GameScreen(
             )
             ActiveOverlay.PAUSE_MENU -> PauseMenuOverlay(
                 onSave = { viewModel.saveNow() },
+                onOpenSettings = { showPauseSettings = true },
+                onOpenTutorials = { showPauseTutorials = true },
                 onResume = { viewModel.closeOverlay() },
                 onExitToTitle = { viewModel.returnToTitle() },
                 onSignOut = onSignOut
             )
             ActiveOverlay.NONE, ActiveOverlay.SHOP_WORKSHOP -> {}
+        }
+
+        if (showPauseSettings) {
+            SettingsOverlay(
+                settings = settings,
+                onUpdate = { viewModel.updateSettings(it) },
+                onResetDefaults = { viewModel.resetSettings() },
+                onClose = { showPauseSettings = false }
+            )
+        }
+
+        if (showPauseTutorials) {
+            TutorialsOverlay(onClose = { showPauseTutorials = false })
         }
     }
 }

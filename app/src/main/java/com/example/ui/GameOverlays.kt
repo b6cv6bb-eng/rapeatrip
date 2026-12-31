@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -854,9 +856,11 @@ fun SurvivalPackOverlay(
 @Composable
 fun PauseMenuOverlay(
     onSave: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenTutorials: () -> Unit,
     onResume: () -> Unit,
     onExitToTitle: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: (() -> Unit)?
 ) {
     BackHandler(onBack = onResume)
     Box(
@@ -870,12 +874,12 @@ fun PauseMenuOverlay(
             color = CanyonSlate,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
-                .widthIn(min = 320.dp, max = 420.dp)
+                .widthIn(min = 340.dp, max = 440.dp)
                 .border(1.dp, DesertAmber.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
         ) {
             Column(
                 modifier = Modifier.padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("DEAD FREQUENCY — PAUSED", style = MaterialTheme.typography.headlineMedium, color = DesertAmber)
@@ -892,24 +896,47 @@ fun PauseMenuOverlay(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Save Progress")
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onOpenTutorials,
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Tutorials")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Settings")
+                    }
+                }
                 OutlinedButton(
                     onClick = onExitToTitle,
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
                     Icon(Icons.Default.DirectionsCar, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Main Title Screen")
+                    Text("Main Menu")
                 }
-                OutlinedButton(
-                    onClick = {
-                        onSave()
-                        onSignOut()
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Sign Out")
+                if (onSignOut != null) {
+                    OutlinedButton(
+                        onClick = {
+                            onSave()
+                            onSignOut()
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Sign Out")
+                    }
                 }
             }
         }

@@ -17,6 +17,8 @@ import com.example.data.DriveGear
 import com.example.data.EngineTier
 import com.example.data.FacialExpression
 import com.example.data.GameScreenRoute
+import com.example.data.GameSettings
+import com.example.data.GameSettingsStore
 import com.example.data.InteriorRoomState
 import com.example.data.InventoryItem
 import com.example.data.ItemCategory
@@ -48,6 +50,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -69,6 +72,7 @@ data class GameHudState(
     val loadingProgress: Float = 0f,
     val loadingTip: String = "Calibrating 1998 Mojave topographic sectors...",
     val hasSavedJourney: Boolean = false,
+    val savedRegionSummary: String? = null,
     val activeCharacter: CharacterId = CharacterId.DANTE,
     val dante: CharacterState = CharacterState(CharacterId.DANTE, -10f, 0.42f, -203f, 0.2f),
     val rogerio: CharacterState = CharacterState(CharacterId.ROGERIO, -13f, 0.42f, -201f, 0.6f),
@@ -132,30 +136,37 @@ fun defaultRadioChannels(region: RegionId): List<RadioChannel> = listOf(
 
 class GameViewModel(
     private val repository: GameRepository,
-    private val cloudRepository: CloudSaveRepository,
-    private val currentUserId: String
+    private val cloudRepository: CloudSaveRepository?,
+    private val currentUserId: String,
+    private val settingsStore: GameSettingsStore
 ) : ViewModel() {
 
     private val _hudState = MutableStateFlow(GameHudState())
     val hudState: StateFlow<GameHudState> = _hudState.asStateFlow()
 
+    val settingsState: StateFlow<GameSettings> = settingsStore.settings
+
     val cloudSaveState: StateFlow<CloudUiState<CloudRoadTripSave?>> =
-        cloudRepository.observePrimarySave(currentUserId)
-            .map<CloudRoadTripSave?, CloudUiState<CloudRoadTripSave?>> { CloudUiState.Success(it) }
-            .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
-                Log.w("GameVM", "Error observing cloud road trip save", rootError)
-                emit(CloudUiState.Error(rootError.message ?: "Cloud save unavailable"))
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000L),
-                initialValue = CloudUiState.Loading
-            )
+        if (cloudRepository == null) {
+            MutableStateFlow(CloudUiState.Success(null))
+        } else {
+            cloudRepository.observePrimarySave(currentUserId)
+                .map<CloudRoadTripSave?, CloudUiState<CloudRoadTripSave?>> { CloudUiState.Success(it) }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val rootError = firestoreError ?: error
+                    Log.w("GameVM", "Error observing cloud road trip save", rootError)
+                    emit(CloudUiState.Error(rootError.message ?: "Cloud save unavailable"))
+                }
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000L),
+                    initialValue = CloudUiState.Loading
+                )
+        }
 
     // Lock-free simulation state mutated on GL render thread & synced to StateFlow at ~20Hz
     @Volatile var joyX: Float = 0f
@@ -195,24 +206,47 @@ class GameViewModel(
     init {
         viewModelScope.launch {
             repository.hasSaveFlow.collect { localSave ->
-                val hasCloud = (cloudSaveState.value as? CloudUiState.Success)?.data != null
-                _hudState.update { it.copy(hasSavedJourney = localSave != null || hasCloud) }
+                val cloudData = (cloudSaveState.value as? CloudUiState.Success)?.data
+                val summary = when {
+                    cloudData != null -> "${cloudData.regionName} • ${"%.1f".format(cloudData.odometerKm)} km"
+                    localSave != null -> "${"%.1f".format(localSave.odometerKm)} km saved"
+                    else -> null
+                }
+                _hudState.update {
+                    it.copy(
+                        hasSavedJourney = localSave != null || cloudData != null,
+                        savedRegionSummary = summary
+                    )
+                }
             }
         }
         viewModelScope.launch {
             cloudSaveState.collect { state ->
-                val hasCloud = (state as? CloudUiState.Success)?.data != null
-                if (hasCloud) {
-                    _hudState.update { it.copy(hasSavedJourney = true) }
+                val cloudData = (state as? CloudUiState.Success)?.data
+                if (cloudData != null) {
+                    _hudState.update {
+                        it.copy(
+                            hasSavedJourney = true,
+                            savedRegionSummary = "${cloudData.regionName} • ${"%.1f".format(cloudData.odometerKm)} km"
+                        )
+                    }
                 }
             }
         }
     }
 
+    fun updateSettings(transform: (GameSettings) -> GameSettings) {
+        settingsStore.update(transform)
+    }
+
+    fun resetSettings() {
+        settingsStore.resetDefaults()
+    }
+
     fun startNewJourney() {
         viewModelScope.launch {
             repository.clearAll()
-            cloudRepository.deleteRoadTrip(currentUserId)
+            cloudRepository?.deleteRoadTrip(currentUserId)
             resetWorldState()
             runLoadingSequence("Reconstructing flight telemetry from Hollow Creek crash site...")
         }
@@ -220,7 +254,7 @@ class GameViewModel(
 
     fun continueJourney() {
         viewModelScope.launch {
-            val cloud = cloudRepository.getPrimarySaveOnce(currentUserId).getOrNull()
+            val cloud = cloudRepository?.getPrimarySaveOnce(currentUserId)?.getOrNull()
                 ?.let { CloudSaveRepository.toLoadedSnapshot(it) }
             val saved = cloud ?: repository.loadGame()
             if (saved != null) {
@@ -321,7 +355,8 @@ class GameViewModel(
             cameraMode = cameraMode,
             activeOverlay = activeOverlay,
             timeOfDayHours = timeOfDay,
-            cameraOrbitYaw = cameraOrbitYaw
+            cameraOrbitYaw = cameraOrbitYaw,
+            drawDistanceZ = settingsState.value.graphicsQuality.drawDistanceZ
         )
     }
 
@@ -366,8 +401,9 @@ class GameViewModel(
                 return
             }
 
-            // Advance world clock (1 real min = ~12 game mins)
-            timeOfDay = (timeOfDay + dt * 0.0045f) % 24f
+            // Advance world clock (respects TimeCycleSpeed setting)
+            val timeMult = settingsState.value.timeCycleSpeed.multiplier
+            timeOfDay = (timeOfDay + dt * 0.0045f * timeMult) % 24f
 
             if (timedAnimRemaining > 0f) {
                 timedAnimRemaining = (timedAnimRemaining - dt).coerceAtLeast(0f)
@@ -575,7 +611,8 @@ class GameViewModel(
             return
         }
 
-        val targetSteer = -joyX * 0.44f
+        val steerScale = settingsState.value.steeringSensitivity
+        val targetSteer = (-joyX * 0.44f * steerScale).coerceIn(-0.55f, 0.55f)
         val steer = v.steerAngle + (targetSteer - v.steerAngle) * (dt * 8f).coerceIn(0f, 1f)
 
         val onRoad = WorldTerrain.isOnRoad(v.x, v.z)
@@ -1364,7 +1401,7 @@ class GameViewModel(
 
     fun saveNow() {
         saveGameAsync()
-        postToast("Journey synced to Cloud & Device.")
+        postToast(if (cloudRepository != null) "Journey synced to Cloud & Device." else "Journey saved to device.")
     }
 
     private fun saveGameAsync() {
@@ -1385,8 +1422,7 @@ class GameViewModel(
         }
         viewModelScope.launch {
             repository.saveGame(snap)
-            val result = cloudRepository.saveRoadTrip(currentUserId, snap)
-            result.onFailure { err ->
+            cloudRepository?.saveRoadTrip(currentUserId, snap)?.onFailure { err ->
                 Log.w("GameVM", "Cloud save deferred: ${err.message}")
             }
         }

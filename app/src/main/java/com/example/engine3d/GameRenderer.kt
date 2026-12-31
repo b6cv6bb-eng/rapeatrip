@@ -29,7 +29,8 @@ data class RenderSceneSnapshot(
     val cameraMode: CameraMode,
     val activeOverlay: ActiveOverlay,
     val timeOfDayHours: Float,
-    val cameraOrbitYaw: Float
+    val cameraOrbitYaw: Float,
+    val drawDistanceZ: Float = 620f
 )
 
 class GameRenderer(
@@ -236,12 +237,12 @@ class GameRenderer(
         GLES30.glUniformMatrix3fv(uNormLoc, 1, false, normalMatrix, 0)
 
         for ((centerZ, chunkMesh) in terrainChunks) {
-            if (abs(centerZ - camZ) < 620f) {
+            if (abs(centerZ - camZ) < scene.drawDistanceZ) {
                 chunkMesh.draw()
             }
         }
         for (chunk in propChunks) {
-            if (abs(chunk.centerZ - camZ) < 650f) {
+            if (abs(chunk.centerZ - camZ) < scene.drawDistanceZ + 30f) {
                 chunk.mesh.draw()
             }
         }
