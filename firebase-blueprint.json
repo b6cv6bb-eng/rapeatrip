@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "CloudRoadTripSave": {
+      "title": "CloudRoadTripSave",
+      "description": "Per-user cloud save snapshot for Dead Frequency 3D road trip progress, characters, station wagon condition/customization, and story state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID of the player." },
+        "activeCharacter": { "type": "string", "enum": ["DANTE", "ROGERIO"], "description": "Currently controlled protagonist." },
+        "regionName": { "type": "string", "description": "Current geographic region title." },
+        "cash": { "type": "integer", "description": "Player cash balance in USD." },
+        "timeOfDayHours": { "type": "number", "description": "World clock hour (0..24)." },
+        "odometerKm": { "type": "number", "description": "Station wagon odometer in km." },
+        "questStage": { "type": "integer", "description": "Story progression stage (0..20)." },
+        "dantePayload": { "type": "string", "description": "Serialized Dante state." },
+        "rogerioPayload": { "type": "string", "description": "Serialized Rogerio state." },
+        "vehiclePayload": { "type": "string", "description": "Serialized Station Wagon state." },
+        "inventoryPayload": { "type": "string", "description": "Serialized inventory array." },
+        "collectedIds": { "type": "array", "description": "Collected world interactable IDs (max 100)." },
+        "triggeredEncounters": { "type": "array", "description": "Triggered encounter IDs (max 50)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server last-update timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "activeCharacter",
+        "regionName",
+        "cash",
+        "timeOfDayHours",
+        "odometerKm",
+        "questStage",
+        "dantePayload",
+        "rogerioPayload",
+        "vehiclePayload",
+        "inventoryPayload",
+        "collectedIds",
+        "triggeredEncounters",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/road_trips/{tripId}": {
+      "schema": { "$ref": "#/entities/CloudRoadTripSave" },
+      "description": "Private user-scoped cloud save slot for Dead Frequency."
+    }
+  }
+}

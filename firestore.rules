@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRoadTripSave(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() <= 128 &&
+             data.activeCharacter is string &&
+             (data.activeCharacter == 'DANTE' || data.activeCharacter == 'ROGERIO') &&
+             data.regionName is string &&
+             data.regionName.size() >= 1 &&
+             data.regionName.size() <= 80 &&
+             data.cash is int &&
+             data.cash >= 0 &&
+             data.cash <= 1000000 &&
+             data.timeOfDayHours is number &&
+             data.timeOfDayHours >= 0 &&
+             data.timeOfDayHours <= 24 &&
+             data.odometerKm is number &&
+             data.odometerKm >= 0 &&
+             data.odometerKm <= 100000 &&
+             data.questStage is int &&
+             data.questStage >= 0 &&
+             data.questStage <= 20 &&
+             data.dantePayload is string &&
+             data.dantePayload.size() <= 4096 &&
+             data.rogerioPayload is string &&
+             data.rogerioPayload.size() <= 4096 &&
+             data.vehiclePayload is string &&
+             data.vehiclePayload.size() <= 8192 &&
+             data.inventoryPayload is string &&
+             data.inventoryPayload.size() <= 16384 &&
+             data.collectedIds is list &&
+             data.collectedIds.size() <= 100 &&
+             (data.collectedIds.size() == 0 || data.collectedIds[0] is string) &&
+             data.triggeredEncounters is list &&
+             data.triggeredEncounters.size() <= 50 &&
+             (data.triggeredEncounters.size() == 0 || data.triggeredEncounters[0] is string) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/road_trips/{tripId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(tripId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(tripId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'activeCharacter', 'regionName', 'cash',
+                         'timeOfDayHours', 'odometerKm', 'questStage',
+                         'dantePayload', 'rogerioPayload', 'vehiclePayload',
+                         'inventoryPayload', 'collectedIds', 'triggeredEncounters',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'activeCharacter', 'regionName', 'cash',
+                         'timeOfDayHours', 'odometerKm', 'questStage',
+                         'dantePayload', 'rogerioPayload', 'vehiclePayload',
+                         'inventoryPayload', 'collectedIds', 'triggeredEncounters',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidRoadTripSave(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(tripId) &&
+                       isValidRoadTripSave(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'activeCharacter', 'regionName', 'cash',
+                         'timeOfDayHours', 'odometerKm', 'questStage',
+                         'dantePayload', 'rogerioPayload', 'vehiclePayload',
+                         'inventoryPayload', 'collectedIds', 'triggeredEncounters',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(tripId);
+    }
+  }
+}

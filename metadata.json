@@ -1,0 +1,6 @@
+{
+  "name": "Dead Frequency",
+  "description": "A 1998 3D open-world road trip survival adventure across five interconnected desert and mountain regions to Redstone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
