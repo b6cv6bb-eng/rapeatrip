@@ -156,9 +156,10 @@ enum class DriveGear(val label: String) {
 }
 
 enum class CameraMode(val label: String) {
-    CHASE("Chase Cam"),
-    COCKPIT("Dashboard"),
-    HOOD_INSPECT("Under Hood")
+    FIRST_PERSON("1ª Pessoa"),
+    COCKPIT("Cockpit"),
+    CHASE("3ª Pessoa"),
+    HOOD_INSPECT("Capô")
 }
 
 enum class CarPartType(
@@ -381,6 +382,7 @@ data class RadioChannel(
 
 enum class GameScreenRoute {
     TITLE,
+    INTRO_FLIGHT,
     LOADING,
     PLAYING
 }

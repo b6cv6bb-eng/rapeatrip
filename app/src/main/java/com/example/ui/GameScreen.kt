@@ -25,12 +25,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Backpack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Highlight
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Pause
@@ -62,10 +62,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.example.data.ActiveOverlay
+import com.example.data.AppStrings
+import com.example.data.CameraMode
 import com.example.data.TurnSignal
 import com.example.engine3d.GameRenderer
 import com.example.ui.theme.CharredRust
@@ -81,6 +84,7 @@ import kotlin.math.hypot
 
 @Composable
 fun GameScreen(
+    strings: AppStrings,
     hud: GameHudState,
     viewModel: GameViewModel,
     onSignOut: (() -> Unit)?
@@ -131,10 +135,24 @@ fun GameScreen(
                     detectDragGestures { change, dragAmount ->
                         change.consume()
                         val sign = if (settings.invertCameraOrbit) 1f else -1f
-                        viewModel.addCameraOrbit(dragAmount.x * 0.0045f * settings.cameraSensitivity * sign)
+                        val yawDelta = dragAmount.x * 0.0042f * settings.cameraSensitivity * sign
+                        val pitchDelta = dragAmount.y * 0.0028f * settings.cameraSensitivity * sign
+                        viewModel.addCameraLook(yawDelta, pitchDelta)
                     }
                 }
         )
+
+        // Subtle First-Person center reticle on foot
+        if (!isDriving && hud.cameraMode == CameraMode.FIRST_PERSON && hud.activeOverlay == ActiveOverlay.NONE) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(WarmBone.copy(alpha = 0.65f))
+                    .border(1.dp, NightAsphalt.copy(alpha = 0.6f), CircleShape)
+            )
+        }
 
         // Landscape HUD Overlay (Safe-drawing padded so notches/gestures never clip!)
         Box(
@@ -187,12 +205,12 @@ fun GameScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.Person, contentDescription = "Switch character", tint = GoldenSand, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Person, contentDescription = strings.swapLabel, tint = GoldenSand, modifier = Modifier.size(18.dp))
                         Column {
-                            Text("${hud.activeCharacter.displayName.uppercase()} (${hud.activeCharacter.age}) • SWAP", style = MaterialTheme.typography.labelLarge, color = WarmBone)
+                            Text("${hud.activeCharacter.displayName.uppercase()} (${hud.activeCharacter.age}) • ${strings.swapLabel}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WarmBone)
                             Text(
-                                text = "Food ${activeCharState.hunger.toInt()}% • Water ${activeCharState.thirst.toInt()}% • Stam ${activeCharState.stamina.toInt()}%",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "${strings.foodStat} ${activeCharState.hunger.toInt()}% • ${strings.waterStat} ${activeCharState.thirst.toInt()}% • ${strings.stamStat} ${activeCharState.stamina.toInt()}%",
+                                fontSize = 10.sp,
                                 color = MutedDust
                             )
                         }
@@ -217,11 +235,11 @@ fun GameScreen(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Radio, contentDescription = "Tune radio", tint = RadioPhosphor, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Radio, contentDescription = null, tint = RadioPhosphor, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Column {
-                                Text("${channel.frequency} • ${channel.stationName}", style = MaterialTheme.typography.labelSmall, color = RadioPhosphor)
-                                Text(channel.signalQuality, style = MaterialTheme.typography.labelSmall, color = MutedDust)
+                                Text("${channel.frequency} • ${channel.stationName}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = RadioPhosphor)
+                                Text(channel.signalQuality, fontSize = 9.sp, color = MutedDust)
                             }
                         }
                     }
@@ -229,13 +247,13 @@ fun GameScreen(
                     Surface(color = NightAsphalt.copy(alpha = 0.78f), shape = RoundedCornerShape(10.dp)) {
                         Row {
                             IconButton(onClick = { viewModel.openOverlay(ActiveOverlay.MAP_JOURNAL) }, modifier = Modifier.testTag("map_button")) {
-                                Icon(Icons.Default.Map, contentDescription = "Open map and journal", tint = WarmBone)
+                                Icon(Icons.Default.Map, contentDescription = strings.mapTitle, tint = WarmBone)
                             }
                             IconButton(onClick = { viewModel.openOverlay(ActiveOverlay.INVENTORY_SURVIVAL) }, modifier = Modifier.testTag("pack_button")) {
-                                Icon(Icons.Default.Backpack, contentDescription = "Open survival pack", tint = WarmBone)
+                                Icon(Icons.Default.Backpack, contentDescription = strings.survivalTitle, tint = WarmBone)
                             }
                             IconButton(onClick = { viewModel.openOverlay(ActiveOverlay.PAUSE_MENU) }, modifier = Modifier.testTag("pause_button")) {
-                                Icon(Icons.Default.Pause, contentDescription = "Pause game", tint = WarmBone)
+                                Icon(Icons.Default.Pause, contentDescription = strings.pausedTitle, tint = WarmBone)
                             }
                         }
                     }
@@ -301,25 +319,43 @@ fun GameScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 VirtualJoystick(
-                    label = if (isDriving) "STEER" else "MOVE",
+                    label = if (isDriving) strings.steerLabel else strings.moveLabel,
                     onMove = { x, y -> viewModel.setJoystick(x, y) }
                 )
 
                 if (!isDriving) {
-                    OutlinedButton(
-                        onClick = { viewModel.toggleSprint() },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (hud.isSprinting) DesertAmber.copy(alpha = 0.35f) else NightAsphalt.copy(alpha = 0.72f),
-                            contentColor = if (hud.isSprinting) DesertAmber else WarmBone
-                        ),
-                        modifier = Modifier.height(48.dp)
-                    ) {
-                        Icon(Icons.Default.DirectionsRun, contentDescription = "Toggle sprint", modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (hud.isSprinting) "RUN" else "WALK", style = MaterialTheme.typography.labelSmall)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = { viewModel.cycleCameraMode() },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = NightAsphalt.copy(alpha = 0.74f),
+                                contentColor = WarmBone
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (hud.cameraMode == CameraMode.FIRST_PERSON || hud.cameraMode == CameraMode.COCKPIT) strings.camFirstPerson else strings.camChase,
+                                fontSize = 11.sp
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = { viewModel.toggleSprint() },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (hud.isSprinting) DesertAmber.copy(alpha = 0.35f) else NightAsphalt.copy(alpha = 0.72f),
+                                contentColor = if (hud.isSprinting) DesertAmber else WarmBone
+                            ),
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.DirectionsRun, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(if (hud.isSprinting) strings.runLabel else strings.walkLabel, fontSize = 11.sp)
+                        }
                     }
                 } else {
-                    // Turn signals & Headlights quick strip
                     Surface(
                         color = NightAsphalt.copy(alpha = 0.78f),
                         shape = RoundedCornerShape(10.dp)
@@ -335,7 +371,7 @@ fun GameScreen(
                             IconButton(onClick = { viewModel.toggleHeadlights() }) {
                                 Icon(
                                     Icons.Default.Highlight,
-                                    contentDescription = "Toggle headlights",
+                                    contentDescription = null,
                                     tint = if (hud.vehicle.headlightsOn) GoldenSand else MutedDust
                                 )
                             }
@@ -354,7 +390,7 @@ fun GameScreen(
             // 3. BOTTOM-CENTER: 1998 VEHICLE DASHBOARD CLUSTER (Visible when driving!)
             if (isDriving) {
                 val v = hud.vehicle
-                val mph = (abs(v.speed) * 2.237f).toInt()
+                val kmh = (abs(v.speed) * 3.6f).toInt()
                 Surface(
                     color = NightAsphalt.copy(alpha = 0.84f),
                     shape = RoundedCornerShape(12.dp),
@@ -368,18 +404,18 @@ fun GameScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("$mph MPH", style = MaterialTheme.typography.titleLarge, color = WarmBone)
-                            Text("GEAR ${v.gear.label} • ${v.rpm.toInt()} RPM", style = MaterialTheme.typography.labelSmall, color = RadioPhosphor)
+                            Text("$kmh KM/H", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = WarmBone)
+                            Text("${strings.gearLabel} ${v.gear.label} • ${v.rpm.toInt()} RPM", fontSize = 10.sp, color = RadioPhosphor)
                         }
                         Column {
                             Text(
-                                text = "FUEL ${v.fuelLevel.toInt()}% • BAT ${v.batteryCharge.toInt()}%",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "${strings.fuelStat} ${v.fuelLevel.toInt()}% • ${strings.batStat} ${v.batteryCharge.toInt()}%",
+                                fontSize = 10.sp,
                                 color = if (v.fuelLevel < 15f) WarningRed else GoldenSand
                             )
                             Text(
-                                text = "TEMP ${v.engineTemp.toInt()}°C • COND ${v.overallCondition}%",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "${strings.tempStat} ${v.engineTemp.toInt()}°C • ${strings.condStat} ${v.overallCondition}%",
+                                fontSize = 10.sp,
                                 color = if (v.engineTemp > 104f) WarningRed else MutedDust
                             )
                         }
@@ -400,31 +436,33 @@ fun GameScreen(
                             colors = ButtonDefaults.outlinedButtonColors(containerColor = NightAsphalt.copy(alpha = 0.78f)),
                             modifier = Modifier.height(48.dp)
                         ) {
-                            Icon(Icons.Default.CameraAlt, contentDescription = "Switch camera", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(hud.cameraMode.label, style = MaterialTheme.typography.labelSmall, color = WarmBone)
+                            Text(
+                                text = if (hud.cameraMode == CameraMode.FIRST_PERSON || hud.cameraMode == CameraMode.COCKPIT) strings.camFirstPerson else strings.camChase,
+                                fontSize = 11.sp,
+                                color = WarmBone
+                            )
                         }
                         Button(
                             onClick = { viewModel.toggleEnterExitVehicle() },
                             colors = ButtonDefaults.buttonColors(containerColor = CharredRust, contentColor = WarmBone),
                             modifier = Modifier.height(48.dp).testTag("exit_car_button")
                         ) {
-                            Text("EXIT WAGON", style = MaterialTheme.typography.labelLarge)
+                            Text(strings.exitWagon, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
-                    // Brake / Reverse Pedal
                     PedalButton(
-                        label = "BRAKE\nREV",
+                        label = strings.brakeRevLabel,
                         pressed = hud.brakePressed,
                         accent = WarningRed,
                         modifier = Modifier.size(width = 76.dp, height = 96.dp).testTag("brake_pedal"),
                         onPressChange = { viewModel.setBrakePressed(it) }
                     )
 
-                    // Gas Pedal
                     PedalButton(
-                        label = "GAS",
+                        label = strings.gasLabel,
                         pressed = hud.gasPressed,
                         accent = RadioPhosphor,
                         modifier = Modifier.size(width = 84.dp, height = 114.dp).testTag("gas_pedal"),
@@ -432,7 +470,6 @@ fun GameScreen(
                     )
                 }
             } else {
-                // On-foot Action Cluster
                 Column(
                     modifier = Modifier.align(Alignment.BottomEnd),
                     horizontalAlignment = Alignment.End,
@@ -444,8 +481,9 @@ fun GameScreen(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = "Carrying: ${activeCharState.carryingPart.displayName} (Walk to Wagon)",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                text = "${strings.carryingPrefix} ${activeCharState.carryingPart.displayName} (${strings.walkToWagonHint})",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
                                 color = NightAsphalt,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
@@ -458,9 +496,9 @@ fun GameScreen(
                             colors = ButtonDefaults.outlinedButtonColors(containerColor = NightAsphalt.copy(alpha = 0.78f)),
                             modifier = Modifier.height(48.dp).testTag("talk_button")
                         ) {
-                            Icon(Icons.Default.Chat, contentDescription = "Talk to partner", tint = GoldenSand, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = strings.talkBtn, tint = GoldenSand, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Talk", color = WarmBone, style = MaterialTheme.typography.labelLarge)
+                            Text(strings.talkBtn, color = WarmBone, fontSize = 11.sp)
                         }
 
                         if (hud.isNearVehicle) {
@@ -469,9 +507,9 @@ fun GameScreen(
                                 colors = ButtonDefaults.outlinedButtonColors(containerColor = NightAsphalt.copy(alpha = 0.82f)),
                                 modifier = Modifier.height(48.dp).testTag("inspect_car_button")
                             ) {
-                                Icon(Icons.Default.Build, contentDescription = "Inspect hood", tint = DesertAmber, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Build, contentDescription = strings.hoodRepairBtn, tint = DesertAmber, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Hood / Repair", color = WarmBone, style = MaterialTheme.typography.labelLarge)
+                                Text(strings.hoodRepairBtn, color = WarmBone, fontSize = 11.sp)
                             }
                         }
                     }
@@ -481,22 +519,23 @@ fun GameScreen(
                             Button(
                                 onClick = { viewModel.toggleEnterExitVehicle() },
                                 colors = ButtonDefaults.buttonColors(containerColor = GoldenSand, contentColor = NightAsphalt),
-                                modifier = Modifier.height(52.dp).testTag("enter_car_button")
+                                modifier = Modifier.height(50.dp).testTag("enter_car_button")
                             ) {
-                                Icon(Icons.Default.DirectionsCar, contentDescription = null)
+                                Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (activeCharState.carryingPart != null) "INSTALL PART"
-                                    else if (hud.vehicle.isDrivable) "DRIVE WAGON" else "REBUILD",
+                                    text = if (activeCharState.carryingPart != null) strings.installPartBtn
+                                    else if (hud.vehicle.isDrivable) strings.enterDrive else strings.rebuildBtn,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                         }
 
                         val promptLabel = when {
-                            activeCharState.carryingPart != null && hud.isNearVehicle -> "Install Part"
+                            activeCharState.carryingPart != null && hud.isNearVehicle -> strings.installPartBtn
                             hud.nearbyInteractable != null -> hud.nearbyInteractable.title
-                            else -> "Interact"
+                            else -> strings.interactBtn
                         }
                         Button(
                             onClick = { viewModel.interactWithNearest() },
@@ -504,11 +543,11 @@ fun GameScreen(
                                 containerColor = if (hud.nearbyInteractable != null) RadioPhosphor else DesertAmber,
                                 contentColor = NightAsphalt
                             ),
-                            modifier = Modifier.height(52.dp).testTag("interact_button")
+                            modifier = Modifier.height(50.dp).testTag("interact_button")
                         ) {
-                            Icon(Icons.Default.TouchApp, contentDescription = null)
+                            Icon(Icons.Default.TouchApp, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(promptLabel, fontWeight = FontWeight.Bold)
+                            Text(promptLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -518,6 +557,7 @@ fun GameScreen(
         // 5. MODAL OVERLAYS
         when (hud.activeOverlay) {
             ActiveOverlay.UNDER_HOOD_REPAIR -> UnderHoodRepairOverlay(
+                strings = strings,
                 hud = hud,
                 onAction = { viewModel.installFromInventoryOrRepair(it) },
                 onToggleDoor = { viewModel.toggleDoor(it) },
@@ -525,16 +565,19 @@ fun GameScreen(
                 onClose = { viewModel.closeOverlay() }
             )
             ActiveOverlay.CUSTOMIZATION -> CustomizationOverlay(
+                strings = strings,
                 hud = hud,
                 viewModel = viewModel,
                 onClose = { viewModel.closeOverlay() }
             )
             ActiveOverlay.MAP_JOURNAL -> WorldMapAndJournalOverlay(
+                strings = strings,
                 hud = hud,
                 onClose = { viewModel.closeOverlay() }
             )
             ActiveOverlay.ENCOUNTER_DIALOG -> hud.activeEncounter?.let { enc ->
                 EncounterDialogOverlay(
+                    strings = strings,
                     encounter = enc,
                     onChoice = {
                         val first = enc.choices.firstOrNull()
@@ -545,6 +588,7 @@ fun GameScreen(
             }
             ActiveOverlay.INTERIOR_VIEW -> hud.activeInterior?.let { room ->
                 InteriorRoomOverlay(
+                    strings = strings,
                     interior = room,
                     hud = hud,
                     viewModel = viewModel,
@@ -552,11 +596,13 @@ fun GameScreen(
                 )
             }
             ActiveOverlay.INVENTORY_SURVIVAL -> SurvivalPackOverlay(
+                strings = strings,
                 hud = hud,
                 viewModel = viewModel,
                 onClose = { viewModel.closeOverlay() }
             )
             ActiveOverlay.PAUSE_MENU -> PauseMenuOverlay(
+                strings = strings,
                 onSave = { viewModel.saveNow() },
                 onOpenSettings = { showPauseSettings = true },
                 onOpenTutorials = { showPauseTutorials = true },
@@ -569,6 +615,7 @@ fun GameScreen(
 
         if (showPauseSettings) {
             SettingsOverlay(
+                strings = strings,
                 settings = settings,
                 onUpdate = { viewModel.updateSettings(it) },
                 onResetDefaults = { viewModel.resetSettings() },
@@ -577,7 +624,10 @@ fun GameScreen(
         }
 
         if (showPauseTutorials) {
-            TutorialsOverlay(onClose = { showPauseTutorials = false })
+            TutorialsOverlay(
+                strings = strings,
+                onClose = { showPauseTutorials = false }
+            )
         }
     }
 }

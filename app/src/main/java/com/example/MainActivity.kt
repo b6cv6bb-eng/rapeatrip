@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.GameScreenRoute
 import com.example.data.GameSettingsStore
+import com.example.data.stringsFor
 import com.example.data.cloud.CloudSaveRepository
 import com.example.data.cloud.attemptAutoSignIn
 import com.example.data.cloud.authStateFlow
@@ -36,6 +37,7 @@ import com.example.ui.AuthTitleScreen
 import com.example.ui.GameScreen
 import com.example.ui.GameViewModel
 import com.example.ui.LoadingScreen
+import com.example.ui.PlaneCrashIntroScreen
 import com.example.ui.TitleScreen
 import com.example.ui.theme.DeadFrequencyTheme
 import com.google.firebase.Firebase
@@ -66,30 +68,29 @@ class MainActivity : ComponentActivity() {
 private fun AppContent() {
     val context = LocalContext.current
     val firebaseReady = remember(context) { isFirebaseConfigured(context) }
+    val settingsStore = remember(context) { GameSettingsStore(context) }
+    val settings by settingsStore.settings.collectAsStateWithLifecycle()
+    val strings = stringsFor(settings.language)
 
     // Initial animated startup loading screen before entering Auth / Main Menu
     var bootComplete by remember { mutableStateOf(false) }
     var bootProgress by remember { mutableFloatStateOf(0.04f) }
-    var bootTip by remember { mutableStateOf("Scanning 104.7 MHz Mojave repeater network...") }
+    var bootStepIndex by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
-        val messages = listOf(
-            "Scanning 104.7 MHz Mojave repeater network...",
-            "Loading Hollow Creek, Route 66, Dry Valley & Redstone...",
-            "Preparing 1998 Station Wagon simulation & survival systems..."
-        )
         for (step in 1..24) {
-            delay(75L)
+            delay(70L)
             bootProgress = step / 24f
-            bootTip = messages[(step / 9).coerceAtMost(messages.lastIndex)]
+            bootStepIndex = (step / 9).coerceAtMost(2)
         }
         bootComplete = true
     }
 
     if (!bootComplete) {
         LoadingScreen(
+            strings = strings,
             progress = bootProgress,
-            tip = bootTip,
+            tip = strings.bootMessages.getOrElse(bootStepIndex) { strings.bootMessages.first() },
             isBootSequence = true
         )
         return
@@ -99,6 +100,9 @@ private fun AppContent() {
         var offlineMenuEntered by remember { mutableStateOf(false) }
         if (!offlineMenuEntered) {
             AuthTitleScreen(
+                strings = strings,
+                language = settings.language,
+                onSelectLanguage = { lang -> settingsStore.update { it.copy(language = lang) } },
                 isFirebaseReady = false,
                 onOfflineModeContinue = { offlineMenuEntered = true },
                 onAuthSuccess = {}
@@ -109,6 +113,7 @@ private fun AppContent() {
                     currentUserId = "offline_local",
                     cloudEnabled = false,
                     userLabel = null,
+                    settingsStore = settingsStore,
                     onSignOut = null
                 )
             }
@@ -136,6 +141,9 @@ private fun AppContent() {
     val signedInUser = currentUser
     if (signedInUser == null) {
         AuthTitleScreen(
+            strings = strings,
+            language = settings.language,
+            onSelectLanguage = { lang -> settingsStore.update { it.copy(language = lang) } },
             isFirebaseReady = true,
             onOfflineModeContinue = {},
             onAuthSuccess = {}
@@ -146,6 +154,7 @@ private fun AppContent() {
                 currentUserId = signedInUser.uid,
                 cloudEnabled = true,
                 userLabel = signedInUser.email ?: signedInUser.displayName,
+                settingsStore = settingsStore,
                 onSignOut = {
                     signOut(
                         credentialManager = credentialManager,
@@ -162,6 +171,7 @@ private fun GameSessionHost(
     currentUserId: String,
     cloudEnabled: Boolean,
     userLabel: String?,
+    settingsStore: GameSettingsStore,
     onSignOut: (() -> Unit)?
 ) {
     val gameViewModel: GameViewModel = viewModel(
@@ -179,7 +189,7 @@ private fun GameSessionHost(
                     repository = GameRepository(GameDatabase.getInstance(app).saveDao()),
                     cloudRepository = cloudRepo,
                     currentUserId = currentUserId,
-                    settingsStore = GameSettingsStore(app)
+                    settingsStore = settingsStore
                 )
             }
         }
@@ -188,9 +198,11 @@ private fun GameSessionHost(
     val hud by gameViewModel.hudState.collectAsStateWithLifecycle()
     val cloudSaveState by gameViewModel.cloudSaveState.collectAsStateWithLifecycle()
     val settings by gameViewModel.settingsState.collectAsStateWithLifecycle()
+    val strings = stringsFor(settings.language)
 
     when (hud.route) {
         GameScreenRoute.TITLE -> TitleScreen(
+            strings = strings,
             hasSavedJourney = hud.hasSavedJourney,
             savedRegionSummary = hud.savedRegionSummary,
             cloudSaveState = if (cloudEnabled) cloudSaveState else null,
@@ -202,12 +214,18 @@ private fun GameSessionHost(
             onNewJourney = { gameViewModel.startNewJourney() },
             onSignOut = onSignOut
         )
+        GameScreenRoute.INTRO_FLIGHT -> PlaneCrashIntroScreen(
+            strings = strings,
+            onIntroFinished = { gameViewModel.finishPlaneIntro() }
+        )
         GameScreenRoute.LOADING -> LoadingScreen(
+            strings = strings,
             progress = hud.loadingProgress,
             tip = hud.loadingTip,
             isBootSequence = false
         )
         GameScreenRoute.PLAYING -> GameScreen(
+            strings = strings,
             hud = hud,
             viewModel = gameViewModel,
             onSignOut = onSignOut

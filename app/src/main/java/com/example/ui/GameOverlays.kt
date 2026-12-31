@@ -54,7 +54,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.ActiveEncounter
+import com.example.data.AppStrings
 import com.example.data.CharacterId
 import com.example.data.DashboardDecor
 import com.example.data.EngineTier
@@ -78,6 +80,7 @@ import com.example.ui.theme.WarmBone
 
 @Composable
 fun UnderHoodRepairOverlay(
+    strings: AppStrings,
     hud: GameHudState,
     onAction: (String) -> Unit,
     onToggleDoor: (String) -> Unit,
@@ -85,6 +88,7 @@ fun UnderHoodRepairOverlay(
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
+    val isPt = strings.continueBtn == "Continuar"
     val v = hud.vehicle
     val isRogerio = hud.activeCharacter == CharacterId.ROGERIO
 
@@ -111,64 +115,67 @@ fun UnderHoodRepairOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("1998 WAGON — MECHANICAL BAY", style = MaterialTheme.typography.titleLarge, color = DesertAmber)
+                        Text(strings.repairBenchTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                         Text(
-                            text = if (isRogerio) "Mechanic: Rogério (+2x Repair Bonus)" else "Mechanic: Dante (Switch to Rogério for bonus)",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = if (isPt) {
+                                if (isRogerio) "Mecânico: Rogério (Bônus 2x Reparo)" else "Mecânico: Dante (Troque p/ Rogério)"
+                            } else {
+                                if (isRogerio) "Mechanic: Rogério (2x Repair Bonus)" else "Mechanic: Dante (Swap for Rogério)"
+                            },
+                            fontSize = 10.sp,
                             color = if (isRogerio) RadioPhosphor else MutedDust
                         )
                     }
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = "Close repair bench", tint = WarmBone)
+                        Icon(Icons.Default.Close, contentDescription = strings.continueBtn, tint = WarmBone)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Interactive Doors / Hood / Trunk Controls
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    DoorToggleChip("Hood", v.hoodOpen) { onToggleDoor("hood") }
-                    DoorToggleChip("Trunk", v.trunkOpen) { onToggleDoor("trunk") }
-                    DoorToggleChip("L Door", v.driverDoorOpen) { onToggleDoor("driver") }
-                    DoorToggleChip("R Door", v.passengerDoorOpen) { onToggleDoor("passenger") }
+                    DoorToggleChip(if (isPt) "Capô" else "Hood", v.hoodOpen) { onToggleDoor("hood") }
+                    DoorToggleChip(if (isPt) "Mala" else "Trunk", v.trunkOpen) { onToggleDoor("trunk") }
+                    DoorToggleChip(if (isPt) "Porta E" else "L Door", v.driverDoorOpen) { onToggleDoor("driver") }
+                    DoorToggleChip(if (isPt) "Porta D" else "R Door", v.passengerDoorOpen) { onToggleDoor("passenger") }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    contentPadding = PaddingValues(bottom = 6.dp)
                 ) {
                     item {
                         ComponentStatusRow(
-                            name = if (v.engineInstalled) "Engine (${v.engineTier.label})" else "V6 Engine Core (MISSING)",
+                            name = if (v.engineInstalled) "${if (isPt) "Motor" else "Engine"} (${v.engineTier.label})" else if (isPt) "Motor V6 (FALTANDO)" else "V6 Engine Core (MISSING)",
                             value = v.engineHealth,
-                            subtitle = "Temp: ${v.engineTemp.toInt()}°C • ${if (v.engineInstalled) "Installed" else "Find near Hangar"}",
-                            actionLabel = "Tune Engine",
+                            subtitle = "Temp: ${v.engineTemp.toInt()}°C • ${if (v.engineInstalled) (if (isPt) "Instalado" else "Installed") else (if (isPt) "Busque perto do Hangar" else "Find near Hangar")}",
+                            actionLabel = if (isPt) "Ajustar" else "Tune",
                             enabled = v.engineInstalled,
                             onAction = { onAction("repair_engine") }
                         )
                     }
                     item {
                         ComponentStatusRow(
-                            name = if (v.radiatorInstalled) "Copper Radiator" else "Copper Radiator (MISSING)",
+                            name = if (v.radiatorInstalled) (if (isPt) "Radiador de Cobre" else "Copper Radiator") else (if (isPt) "Radiador (FALTANDO)" else "Radiator (MISSING)"),
                             value = v.radiatorHealth,
-                            subtitle = "Controls engine heat on hills",
-                            actionLabel = "Flush/Seal",
+                            subtitle = if (isPt) "Controla o calor em subidas" else "Controls engine heat on hills",
+                            actionLabel = if (isPt) "Selar" else "Flush",
                             enabled = v.radiatorInstalled,
                             onAction = { onAction("repair_radiator") }
                         )
                     }
                     item {
                         ComponentStatusRow(
-                            name = if (v.batteryInstalled) "12V Battery & Alternator" else "12V Battery (MISSING)",
+                            name = if (v.batteryInstalled) (if (isPt) "Bateria 12V" else "12V Battery") else (if (isPt) "Bateria 12V (FALTANDO)" else "12V Battery (MISSING)"),
                             value = v.batteryCharge,
-                            subtitle = if (v.alternatorInstalled) "Alternator charging active" else "Alternator not installed",
-                            actionLabel = "Charge",
+                            subtitle = if (v.alternatorInstalled) (if (isPt) "Alternador carregando" else "Alternator active") else (if (isPt) "Sem alternador" else "No alternator"),
+                            actionLabel = if (isPt) "Carregar" else "Charge",
                             enabled = v.batteryInstalled,
                             onAction = { onAction("charge_battery") }
                         )
@@ -176,20 +183,20 @@ fun UnderHoodRepairOverlay(
                     item {
                         val hasMissingTire = v.tireFlHealth <= 5f || v.tireRrHealth <= 5f
                         ComponentStatusRow(
-                            name = if (hasMissingTire) "Wheels & Tires (MISSING)" else "Wheels & Tires (${v.tireType.label})",
+                            name = if (hasMissingTire) (if (isPt) "Rodas e Pneus (FALTANDO)" else "Wheels & Tires (MISSING)") else "${if (isPt) "Pneus" else "Tires"} (${v.tireType.label})",
                             value = v.averageTireHealth,
-                            subtitle = "FL:${v.tireFlHealth.toInt()}% FR:${v.tireFrHealth.toInt()}% RL:${v.tireRlHealth.toInt()}% RR:${v.tireRrHealth.toInt()}%",
-                            actionLabel = "Patch Tires",
+                            subtitle = "DE:${v.tireFlHealth.toInt()}% DD:${v.tireFrHealth.toInt()}% TE:${v.tireRlHealth.toInt()}% TD:${v.tireRrHealth.toInt()}%",
+                            actionLabel = if (isPt) "Calibrar" else "Patch",
                             enabled = !hasMissingTire,
                             onAction = { onAction("repair_tires") }
                         )
                     }
                     item {
                         ComponentStatusRow(
-                            name = "Suspension, Brakes & Fuel Lines",
+                            name = if (isPt) "Suspensão e Freios" else "Suspension & Brakes",
                             value = (v.suspensionHealth + v.brakeHealth) * 0.5f,
-                            subtitle = "Susp ${v.suspensionHealth.toInt()}% • Brakes ${v.brakeHealth.toInt()}% • ${if (v.fuelLeakRate > 0f) "LEAKING" else "Sealed"}",
-                            actionLabel = "Service",
+                            subtitle = "Susp ${v.suspensionHealth.toInt()}% • ${if (isPt) "Freio" else "Brakes"} ${v.brakeHealth.toInt()}%",
+                            actionLabel = if (isPt) "Revisar" else "Service",
                             enabled = true,
                             onAction = { onAction("repair_suspension") }
                         )
@@ -197,10 +204,10 @@ fun UnderHoodRepairOverlay(
                     item {
                         val hasJerryCan = hud.inventory.any { it.category == ItemCategory.FUEL && it.quantity > 0 }
                         ComponentStatusRow(
-                            name = "Fuel Tank",
+                            name = if (isPt) "Tanque de Combustível" else "Fuel Tank",
                             value = v.fuelLevel,
-                            subtitle = if (hasJerryCan) "20L Jerry Can available in pack" else "Refuel at Gas Pumps or scavenge can",
-                            actionLabel = "Pour Can",
+                            subtitle = if (hasJerryCan) (if (isPt) "Galão 20L na mochila" else "20L Jerry Can in pack") else (if (isPt) "Abasteça em postos" else "Refuel at Gas Pumps"),
+                            actionLabel = if (isPt) "Abastecer" else "Pour",
                             enabled = hasJerryCan,
                             onAction = { onAction("refuel_can") }
                         )
@@ -215,16 +222,16 @@ fun UnderHoodRepairOverlay(
                         onClick = onOpenCustomization,
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Icon(Icons.Default.Palette, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Customize", style = MaterialTheme.typography.labelLarge)
+                        Icon(Icons.Default.Palette, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(strings.customizeBtn, fontSize = 11.sp)
                     }
                     Button(
                         onClick = onClose,
                         colors = ButtonDefaults.buttonColors(containerColor = DesertAmber, contentColor = NightAsphalt),
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Text(if (v.isDrivable) "Ready to Drive" else "Scavenge Parts", fontWeight = FontWeight.Bold)
+                        Text(if (v.isDrivable) strings.readyToDrive else strings.scavengeParts, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -296,11 +303,13 @@ private fun ComponentStatusRow(
 
 @Composable
 fun CustomizationOverlay(
+    strings: AppStrings,
     hud: GameHudState,
     viewModel: GameViewModel,
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
+    val isPt = strings.continueBtn == "Continuar"
     val v = hud.vehicle
     val discount = if (hud.activeCharacter == CharacterId.ROGERIO) 0.75f else 1.0f
 
@@ -326,21 +335,21 @@ fun CustomizationOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("WAGON CUSTOMIZATION", style = MaterialTheme.typography.titleLarge, color = GoldenSand)
-                        Text("Cash: $${hud.cash} ${if (discount < 1f) "(Rogério -25%)" else ""}", style = MaterialTheme.typography.labelSmall, color = RadioPhosphor)
+                        Text(if (isPt) "CUSTOMIZAÇÃO DA PERUA" else "WAGON CUSTOMIZATION", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = GoldenSand)
+                        Text("${if (isPt) "Dinheiro" else "Cash"}: $${hud.cash} ${if (discount < 1f) "(Rogério -25%)" else ""}", fontSize = 10.sp, color = RadioPhosphor)
                     }
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = "Close customization", tint = WarmBone)
+                        Icon(Icons.Default.Close, contentDescription = strings.continueBtn, tint = WarmBone)
                     }
                 }
 
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 6.dp)
                 ) {
                     item {
-                        Text("EXTERIOR PAINT ($40)", style = MaterialTheme.typography.labelLarge, color = DesertAmber)
+                        Text(if (isPt) "PINTURA ($40)" else "EXTERIOR PAINT ($40)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             PaintColor.entries.take(3).forEach { paint ->
@@ -349,7 +358,7 @@ fun CustomizationOverlay(
                                     modifier = Modifier.weight(1f).height(48.dp),
                                     contentPadding = PaddingValues(4.dp)
                                 ) {
-                                    Text(paint.label.split(" ").last(), style = MaterialTheme.typography.labelSmall, color = Color(paint.hex or 0xFF000000))
+                                    Text(paint.label.split(" ").last(), fontSize = 10.sp, color = Color(paint.hex or 0xFF000000))
                                 }
                             }
                         }
@@ -361,80 +370,85 @@ fun CustomizationOverlay(
                                     modifier = Modifier.weight(1f).height(48.dp),
                                     contentPadding = PaddingValues(4.dp)
                                 ) {
-                                    Text(paint.label.split(" ").last(), style = MaterialTheme.typography.labelSmall, color = Color(paint.hex or 0xFF000000))
+                                    Text(paint.label.split(" ").last(), fontSize = 10.sp, color = Color(paint.hex or 0xFF000000))
                                 }
                             }
                         }
                     }
 
                     item {
-                        Text("WHEELS & RIMS", style = MaterialTheme.typography.labelLarge, color = DesertAmber)
+                        Text(if (isPt) "RODAS" else "WHEELS & RIMS", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                         WheelStyle.entries.forEach { style ->
                             UpgradeChoiceButton(
                                 label = style.label,
                                 selected = v.wheelStyle == style,
                                 cost = (style.cost * discount).toInt(),
+                                isPt = isPt,
                                 onClick = { viewModel.applyCustomization(wheels = style) }
                             )
                         }
                     }
 
                     item {
-                        Text("TIRES & TRACTION", style = MaterialTheme.typography.labelLarge, color = DesertAmber)
+                        Text(if (isPt) "PNEUS E TRAÇÃO" else "TIRES & TRACTION", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                         TireType.entries.forEach { tire ->
                             UpgradeChoiceButton(
                                 label = tire.label,
                                 selected = v.tireType == tire,
                                 cost = (tire.cost * discount).toInt(),
+                                isPt = isPt,
                                 onClick = { viewModel.applyCustomization(tires = tire) }
                             )
                         }
                     }
 
                     item {
-                        Text("SUSPENSION KIT", style = MaterialTheme.typography.labelLarge, color = DesertAmber)
+                        Text(if (isPt) "SUSPENSÃO" else "SUSPENSION KIT", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                         SuspensionTier.entries.forEach { susp ->
                             UpgradeChoiceButton(
                                 label = susp.label,
                                 selected = v.suspensionTier == susp,
                                 cost = (susp.cost * discount).toInt(),
+                                isPt = isPt,
                                 onClick = { viewModel.applyCustomization(suspension = susp) }
                             )
                         }
                     }
 
                     item {
-                        Text("ENGINE SWAP", style = MaterialTheme.typography.labelLarge, color = DesertAmber)
+                        Text(if (isPt) "MOTOR" else "ENGINE SWAP", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                         EngineTier.entries.forEach { eng ->
                             UpgradeChoiceButton(
                                 label = eng.label,
                                 selected = v.engineTier == eng,
                                 cost = (eng.cost * discount).toInt(),
+                                isPt = isPt,
                                 onClick = { viewModel.applyCustomization(engine = eng) }
                             )
                         }
                     }
 
                     item {
-                        Text("EXPEDITION GEAR (VISIBLE 3D)", style = MaterialTheme.typography.labelLarge, color = DesertAmber)
-                        UpgradeChoiceButton("Expedition Roof Rack + Spare + Fuel", v.roofRackInstalled, (110 * discount).toInt()) {
+                        Text(if (isPt) "ACESSÓRIOS 3D" else "EXPEDITION GEAR (3D)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
+                        UpgradeChoiceButton(if (isPt) "Bagageiro + Estepe + Galão" else "Roof Rack + Spare + Fuel", v.roofRackInstalled, (110 * discount).toInt(), isPt) {
                             viewModel.applyCustomization(roofRack = true)
                         }
-                        UpgradeChoiceButton("Roof Rally Light Bar", v.auxHeadlightsInstalled, (95 * discount).toInt()) {
+                        UpgradeChoiceButton(if (isPt) "Barra de Faróis de Teto" else "Roof Rally Light Bar", v.auxHeadlightsInstalled, (95 * discount).toInt(), isPt) {
                             viewModel.applyCustomization(auxLights = true)
                         }
-                        UpgradeChoiceButton("Rear Heavy Cargo Organizer", v.storageCompartmentInstalled, (85 * discount).toInt()) {
+                        UpgradeChoiceButton(if (isPt) "Organizador Traseiro" else "Rear Cargo Organizer", v.storageCompartmentInstalled, (85 * discount).toInt(), isPt) {
                             viewModel.applyCustomization(storageBox = true)
                         }
                     }
 
                     item {
-                        Text("DASHBOARD DECOR", style = MaterialTheme.typography.labelLarge, color = DesertAmber)
+                        Text(if (isPt) "PAINEL" else "DASHBOARD DECOR", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                         DashboardDecor.entries.forEach { dec ->
                             UpgradeChoiceButton(
                                 label = dec.label,
                                 selected = v.dashboardDecor == dec,
                                 cost = (dec.cost * discount).toInt(),
+                                isPt = isPt,
                                 onClick = { viewModel.applyCustomization(decor = dec) }
                             )
                         }
@@ -446,7 +460,7 @@ fun CustomizationOverlay(
 }
 
 @Composable
-private fun UpgradeChoiceButton(label: String, selected: Boolean, cost: Int, onClick: () -> Unit) {
+private fun UpgradeChoiceButton(label: String, selected: Boolean, cost: Int, isPt: Boolean, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         enabled = !selected,
@@ -457,10 +471,11 @@ private fun UpgradeChoiceButton(label: String, selected: Boolean, cost: Int, onC
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).height(48.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = WarmBone)
+            Text(label, fontSize = 11.sp, color = WarmBone)
             Text(
-                text = if (selected) "EQUIPPED" else "$$cost",
-                style = MaterialTheme.typography.labelLarge,
+                text = if (selected) (if (isPt) "EQUIPADO" else "EQUIPPED") else "$$cost",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
                 color = if (selected) RadioPhosphor else GoldenSand
             )
         }
@@ -469,16 +484,18 @@ private fun UpgradeChoiceButton(label: String, selected: Boolean, cost: Int, onC
 
 @Composable
 fun WorldMapAndJournalOverlay(
+    strings: AppStrings,
     hud: GameHudState,
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
+    val isPt = strings.continueBtn == "Continuar"
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(NightAsphalt.copy(alpha = 0.86f))
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(20.dp),
+            .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -488,12 +505,11 @@ fun WorldMapAndJournalOverlay(
                 .fillMaxSize()
                 .border(1.dp, DesertAmber.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
         ) {
-            Row(modifier = Modifier.fillMaxSize().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                // Left: Topographic 5-Region Road Map Canvas
+            Row(modifier = Modifier.fillMaxSize().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(modifier = Modifier.weight(1.2f).fillMaxHeight()) {
-                    Text("1998 MOJAVE — REDSTONE HIGHWAY MAP", style = MaterialTheme.typography.titleLarge, color = DesertAmber)
-                    Text("Region: ${hud.currentRegion.title} (${hud.currentRegion.mileMarker}) • Odometer: ${"%.1f".format(hud.odometerKm)} km", style = MaterialTheme.typography.labelSmall, color = MutedDust)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(strings.mapTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
+                    Text("${hud.currentRegion.title} (${hud.currentRegion.mileMarker}) • ${"%.1f".format(hud.odometerKm)} km", fontSize = 10.sp, color = MutedDust)
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Box(
                         modifier = Modifier
@@ -564,28 +580,31 @@ fun WorldMapAndJournalOverlay(
 
                 // Right: Mission Log & Radio Intelligence
                 Column(modifier = Modifier.weight(0.8f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("MISSION LOG", style = MaterialTheme.typography.titleLarge, color = WarmBone)
+                            Text(strings.missionLog, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = WarmBone)
                             IconButton(onClick = onClose) {
-                                Icon(Icons.Default.Close, contentDescription = "Close map", tint = WarmBone)
+                                Icon(Icons.Default.Close, contentDescription = strings.returnToRoad, tint = WarmBone)
                             }
                         }
-                        Text(hud.objectiveText, style = MaterialTheme.typography.bodyLarge, color = GoldenSand)
+                        Text(hud.objectiveText, fontSize = 12.sp, lineHeight = 15.sp, color = GoldenSand)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("STATION WAGON CHECKLIST", style = MaterialTheme.typography.labelLarge, color = DesertAmber)
+                        Text(strings.wagonChecklist, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                         val v = hud.vehicle
+                        val okStr = if (isPt) "OK" else "OK"
+                        val missStr = if (isPt) "FALTANDO" else "MISSING"
                         Text(
-                            text = "• Engine: ${if (v.engineInstalled) "${v.engineHealth.toInt()}%" else "MISSING"}\n" +
-                                "• Radiator: ${if (v.radiatorInstalled) "${v.radiatorHealth.toInt()}%" else "MISSING"}\n" +
-                                "• Battery: ${if (v.batteryInstalled) "${v.batteryCharge.toInt()}%" else "MISSING"}\n" +
-                                "• Tires: FL ${v.tireFlHealth.toInt()}% / RR ${v.tireRrHealth.toInt()}%\n" +
-                                "• Fuel: ${v.fuelLevel.toInt()}%",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "• ${if (isPt) "Motor" else "Engine"}: ${if (v.engineInstalled) "${v.engineHealth.toInt()}% ($okStr)" else missStr}\n" +
+                                "• ${if (isPt) "Radiador" else "Radiator"}: ${if (v.radiatorInstalled) "${v.radiatorHealth.toInt()}%" else missStr}\n" +
+                                "• ${if (isPt) "Bateria" else "Battery"}: ${if (v.batteryInstalled) "${v.batteryCharge.toInt()}%" else missStr}\n" +
+                                "• ${if (isPt) "Pneus" else "Tires"}: DE ${v.tireFlHealth.toInt()}% / TD ${v.tireRrHealth.toInt()}%\n" +
+                                "• ${if (isPt) "Combustível" else "Fuel"}: ${v.fuelLevel.toInt()}%",
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
                             color = WarmBone
                         )
                     }
@@ -594,7 +613,7 @@ fun WorldMapAndJournalOverlay(
                         colors = ButtonDefaults.buttonColors(containerColor = DesertAmber, contentColor = NightAsphalt),
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
-                        Text("Return to Road Trip", fontWeight = FontWeight.Bold)
+                        Text(strings.returnToRoad, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -604,6 +623,7 @@ fun WorldMapAndJournalOverlay(
 
 @Composable
 fun EncounterDialogOverlay(
+    strings: AppStrings,
     encounter: ActiveEncounter,
     onChoice: () -> Unit,
     onClose: () -> Unit
@@ -614,25 +634,25 @@ fun EncounterDialogOverlay(
             .fillMaxSize()
             .background(NightAsphalt.copy(alpha = 0.65f))
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
+            .padding(16.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
             color = CanyonSlate.copy(alpha = 0.96f),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 760.dp)
-                .border(1.dp, DesertAmber.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                .border(1.dp, DesertAmber.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
         ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(encounter.title, style = MaterialTheme.typography.titleLarge, color = DesertAmber)
-                    Text(encounter.region.title, style = MaterialTheme.typography.labelSmall, color = RadioPhosphor)
+                    Text(encounter.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
+                    Text(encounter.region.title, fontSize = 10.sp, color = RadioPhosphor)
                 }
 
                 encounter.lines.forEach { line ->
@@ -645,10 +665,10 @@ fun EncounterDialogOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(NightAsphalt.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                            .padding(10.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text("${line.speaker.uppercase()} (${line.expression.name})", style = MaterialTheme.typography.labelSmall, color = nameColor)
-                        Text(line.text, style = MaterialTheme.typography.bodyLarge, color = WarmBone)
+                        Text(line.speaker.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = nameColor)
+                        Text(line.text, fontSize = 12.sp, lineHeight = 16.sp, color = WarmBone)
                     }
                 }
 
@@ -658,7 +678,7 @@ fun EncounterDialogOverlay(
                         colors = ButtonDefaults.buttonColors(containerColor = DesertAmber, contentColor = NightAsphalt),
                         modifier = Modifier.height(48.dp)
                     ) {
-                        Text(encounter.choices.firstOrNull()?.label ?: "Continue", fontWeight = FontWeight.Bold)
+                        Text(encounter.choices.firstOrNull()?.label ?: strings.continueBtn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -668,12 +688,14 @@ fun EncounterDialogOverlay(
 
 @Composable
 fun InteriorRoomOverlay(
+    strings: AppStrings,
     interior: InteriorRoomState,
     hud: GameHudState,
     viewModel: GameViewModel,
     onClose: () -> Unit
 ) {
     BackHandler(onBack = onClose)
+    val isPt = strings.continueBtn == "Continuar"
     val discount = if (hud.activeCharacter == CharacterId.ROGERIO) 0.75f else 1.0f
 
     Box(
@@ -681,7 +703,7 @@ fun InteriorRoomOverlay(
             .fillMaxSize()
             .background(NightAsphalt.copy(alpha = 0.85f))
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(20.dp),
+            .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -689,88 +711,88 @@ fun InteriorRoomOverlay(
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 780.dp)
+                .widthIn(max = 760.dp)
                 .border(1.dp, GoldenSand.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
         ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(interior.buildingName.uppercase(), style = MaterialTheme.typography.headlineMedium, color = GoldenSand)
-                        Text("${interior.region.title} • Cash: $${hud.cash}", style = MaterialTheme.typography.labelLarge, color = RadioPhosphor)
+                        Text(interior.buildingName.uppercase(), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = GoldenSand)
+                        Text("${interior.region.title} • $${hud.cash}", fontSize = 11.sp, color = RadioPhosphor)
                     }
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = "Exit building", tint = WarmBone)
+                        Icon(Icons.Default.Close, contentDescription = strings.stepOutside, tint = WarmBone)
                     }
                 }
 
-                Text(interior.description, style = MaterialTheme.typography.bodyMedium, color = MutedDust)
+                Text(interior.description, fontSize = 11.sp, color = MutedDust)
 
                 Surface(color = NightAsphalt.copy(alpha = 0.6f), shape = RoundedCornerShape(10.dp)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        Text(interior.npcName, style = MaterialTheme.typography.labelLarge, color = DesertAmber)
-                        Text(interior.npcGreeting, style = MaterialTheme.typography.bodyLarge, color = WarmBone)
+                    Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
+                        Text(interior.npcName, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
+                        Text(interior.npcGreeting, fontSize = 12.sp, lineHeight = 15.sp, color = WarmBone)
                         interior.mysteryClue?.let {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("RUMOR: $it", style = MaterialTheme.typography.labelSmall, color = RadioPhosphor)
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text("${if (isPt) "PISTA" else "RUMOR"}: $it", fontSize = 10.sp, color = RadioPhosphor)
                         }
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (interior.canBuySupplies) {
+                if (interior.canBuySupplies) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val jerkyCost = (14 * discount).toInt()
                         val waterCost = (10 * discount).toInt()
                         val kitCost = (45 * discount).toInt()
                         val fuelCost = (32 * discount).toInt()
 
                         Button(
-                            onClick = { viewModel.buySupply("food_jerky", "Diner Meal / Jerky", ItemCategory.FOOD, 14) },
-                            modifier = Modifier.weight(1f).height(50.dp)
-                        ) { Text("Meal $$jerkyCost", style = MaterialTheme.typography.labelLarge) }
+                            onClick = { viewModel.buySupply("food_jerky", if (isPt) "Ração / Lanche" else "Diner Meal", ItemCategory.FOOD, 14) },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) { Text("${if (isPt) "Comida" else "Meal"} $$jerkyCost", fontSize = 11.sp) }
 
                         Button(
-                            onClick = { viewModel.buySupply("water_canteen", "Canteen Refill", ItemCategory.WATER, 10) },
-                            modifier = Modifier.weight(1f).height(50.dp)
-                        ) { Text("Water $$waterCost", style = MaterialTheme.typography.labelLarge) }
+                            onClick = { viewModel.buySupply("water_canteen", if (isPt) "Cantil de Água" else "Canteen", ItemCategory.WATER, 10) },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) { Text("${if (isPt) "Água" else "Water"} $$waterCost", fontSize = 11.sp) }
 
                         Button(
-                            onClick = { viewModel.buySupply("part_kit", "Mechanic Tool Roll", ItemCategory.TOOL, 45) },
-                            modifier = Modifier.weight(1f).height(50.dp)
-                        ) { Text("Tool Kit $$kitCost", style = MaterialTheme.typography.labelLarge) }
+                            onClick = { viewModel.buySupply("part_kit", if (isPt) "Kit Ferramentas" else "Tool Kit", ItemCategory.TOOL, 45) },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) { Text("${if (isPt) "Kit" else "Tools"} $$kitCost", fontSize = 11.sp) }
 
                         Button(
-                            onClick = { viewModel.buySupply("part_fuel", "20L Jerry Can", ItemCategory.FUEL, 32) },
-                            modifier = Modifier.weight(1f).height(50.dp)
-                        ) { Text("Fuel Can $$fuelCost", style = MaterialTheme.typography.labelLarge) }
+                            onClick = { viewModel.buySupply("part_fuel", if (isPt) "Galão 20L" else "Fuel Can", ItemCategory.FUEL, 32) },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) { Text("${if (isPt) "Galão" else "Fuel"} $$fuelCost", fontSize = 11.sp) }
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (interior.canRepairOrTune) {
                         Button(
                             onClick = { viewModel.openCustomization() },
                             colors = ButtonDefaults.buttonColors(containerColor = DesertAmber, contentColor = NightAsphalt),
                             modifier = Modifier.weight(1f).height(48.dp)
                         ) {
-                            Icon(Icons.Default.Build, contentDescription = null)
+                            Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Open Garage Tuning", fontWeight = FontWeight.Bold)
+                            Text(strings.openGarage, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     if (interior.canRest) {
                         OutlinedButton(
                             onClick = { viewModel.restAndSleep(6f) },
                             modifier = Modifier.weight(1f).height(48.dp)
-                        ) { Text("Rest & Sleep (6h)") }
+                        ) { Text(strings.sleep6h, fontSize = 12.sp) }
                     }
                     OutlinedButton(
                         onClick = onClose,
                         modifier = Modifier.weight(1f).height(48.dp)
-                    ) { Text("Step Outside") }
+                    ) { Text(strings.stepOutside, fontSize = 12.sp) }
                 }
             }
         }
@@ -779,6 +801,7 @@ fun InteriorRoomOverlay(
 
 @Composable
 fun SurvivalPackOverlay(
+    strings: AppStrings,
     hud: GameHudState,
     viewModel: GameViewModel,
     onClose: () -> Unit
@@ -787,9 +810,9 @@ fun SurvivalPackOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NightAsphalt.copy(alpha = 0.8f))
+            .background(NightAsphalt.copy(alpha = 0.82f))
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(24.dp),
+            .padding(18.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -799,15 +822,15 @@ fun SurvivalPackOverlay(
                 .widthIn(min = 380.dp, max = 560.dp)
                 .border(1.dp, DesertAmber.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
         ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("SURVIVAL & SUPPLIES", style = MaterialTheme.typography.titleLarge, color = DesertAmber)
+                    Text(strings.survivalTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = "Close pack", tint = WarmBone)
+                        Icon(Icons.Default.Close, contentDescription = strings.returnToRoad, tint = WarmBone)
                     }
                 }
 
@@ -816,23 +839,23 @@ fun SurvivalPackOverlay(
                         onClick = { viewModel.consumeItem(ItemCategory.FOOD) },
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Eat Food")
+                        Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(strings.eatFood, fontSize = 11.sp)
                     }
                     Button(
                         onClick = { viewModel.consumeItem(ItemCategory.WATER) },
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Icon(Icons.Default.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Drink Water")
+                        Icon(Icons.Default.WaterDrop, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(strings.drinkWater, fontSize = 11.sp)
                     }
                     OutlinedButton(
                         onClick = { viewModel.restAndSleep(6f) },
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Text("Sleep 6h")
+                        Text(strings.sleep6h, fontSize = 11.sp)
                     }
                 }
 
@@ -841,11 +864,11 @@ fun SurvivalPackOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(NightAsphalt.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("${item.name} (x${item.quantity})", style = MaterialTheme.typography.bodyLarge, color = WarmBone)
-                        Text(item.category.name, style = MaterialTheme.typography.labelSmall, color = GoldenSand)
+                        Text("${item.name} (x${item.quantity})", fontSize = 12.sp, color = WarmBone)
+                        Text(item.category.name, fontSize = 10.sp, color = GoldenSand)
                     }
                 }
             }
@@ -855,6 +878,7 @@ fun SurvivalPackOverlay(
 
 @Composable
 fun PauseMenuOverlay(
+    strings: AppStrings,
     onSave: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTutorials: () -> Unit,
@@ -866,7 +890,7 @@ fun PauseMenuOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(NightAsphalt.copy(alpha = 0.82f))
+            .background(NightAsphalt.copy(alpha = 0.84f))
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center
     ) {
@@ -874,27 +898,27 @@ fun PauseMenuOverlay(
             color = CanyonSlate,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
-                .widthIn(min = 340.dp, max = 440.dp)
-                .border(1.dp, DesertAmber.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                .widthIn(min = 320.dp, max = 410.dp)
+                .border(1.dp, DesertAmber.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
         ) {
             Column(
-                modifier = Modifier.padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("DEAD FREQUENCY — PAUSED", style = MaterialTheme.typography.headlineMedium, color = DesertAmber)
+                Text("DEAD FREQUENCY — ${strings.pausedTitle}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DesertAmber)
                 Button(
                     onClick = onResume,
                     colors = ButtonDefaults.buttonColors(containerColor = DesertAmber, contentColor = NightAsphalt),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) { Text("Resume Road Trip", fontWeight = FontWeight.Bold) }
+                ) { Text(strings.resumeTrip, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 OutlinedButton(
                     onClick = { onSave(); onResume() },
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Icon(Icons.Default.Save, contentDescription = null)
+                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save Progress")
+                    Text(strings.saveProgress, fontSize = 12.sp)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -904,26 +928,26 @@ fun PauseMenuOverlay(
                         onClick = onOpenTutorials,
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Tutorials")
+                        Text(strings.tutorials, fontSize = 11.sp)
                     }
                     OutlinedButton(
                         onClick = onOpenSettings,
                         modifier = Modifier.weight(1f).height(48.dp)
                     ) {
-                        Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Settings")
+                        Text(strings.settings, fontSize = 11.sp)
                     }
                 }
                 OutlinedButton(
                     onClick = onExitToTitle,
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Icon(Icons.Default.DirectionsCar, contentDescription = null)
+                    Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Main Menu")
+                    Text(strings.mainMenuBtn, fontSize = 12.sp)
                 }
                 if (onSignOut != null) {
                     OutlinedButton(
@@ -933,9 +957,9 @@ fun PauseMenuOverlay(
                         },
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Sign Out")
+                        Text(strings.signOut, fontSize = 12.sp)
                     }
                 }
             }

@@ -33,6 +33,8 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Flight
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Refresh
@@ -71,6 +73,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.data.AppStrings
+import com.example.data.GameLanguage
 import com.example.data.GameSettings
 import com.example.data.cloud.CloudRoadTripSave
 import com.example.data.cloud.onGoogleSignInClicked
@@ -87,6 +91,9 @@ import kotlin.math.sin
 
 @Composable
 fun AuthTitleScreen(
+    strings: AppStrings,
+    language: GameLanguage,
+    onSelectLanguage: (GameLanguage) -> Unit,
     isFirebaseReady: Boolean,
     onOfflineModeContinue: () -> Unit,
     onAuthSuccess: () -> Unit
@@ -111,7 +118,7 @@ fun AuthTitleScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = R.drawable.bg_title_sunset),
-            contentDescription = "Dead Frequency 1998 Desert Sunset Highway",
+            contentDescription = "Dead Frequency 1998",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
@@ -122,9 +129,9 @@ fun AuthTitleScreen(
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
-                            NightAsphalt.copy(alpha = 0.90f),
-                            NightAsphalt.copy(alpha = 0.56f),
-                            NightAsphalt.copy(alpha = 0.14f)
+                            NightAsphalt.copy(alpha = 0.92f),
+                            NightAsphalt.copy(alpha = 0.62f),
+                            NightAsphalt.copy(alpha = 0.16f)
                         )
                     )
                 )
@@ -134,58 +141,83 @@ fun AuthTitleScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 32.dp, vertical = 22.dp),
+                .padding(horizontal = 28.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(NightAsphalt.copy(alpha = 0.72f))
-                    .border(1.dp, RadioPhosphor.copy(alpha = pulseAlpha * 0.75f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Radio,
-                    contentDescription = null,
-                    tint = RadioPhosphor.copy(alpha = pulseAlpha),
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "USA • 1998 • CARRIER 104.7 MHz",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = RadioPhosphor
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(NightAsphalt.copy(alpha = 0.78f))
+                        .border(1.dp, RadioPhosphor.copy(alpha = pulseAlpha * 0.7f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Radio,
+                        contentDescription = null,
+                        tint = RadioPhosphor.copy(alpha = pulseAlpha),
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = strings.usa1998, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = RadioPhosphor)
+                }
+
+                // Quick Language Switcher on entry screen
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GameLanguage.entries.forEach { lang ->
+                        val active = language == lang
+                        OutlinedButton(
+                            onClick = { onSelectLanguage(lang) },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (active) DesertAmber.copy(alpha = 0.26f) else NightAsphalt.copy(alpha = 0.76f),
+                                contentColor = if (active) DesertAmber else WarmBone
+                            ),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(lang.code.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
 
             Column(
-                modifier = Modifier.widthIn(max = 520.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.widthIn(max = 460.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "DEAD FREQUENCY",
                     style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 58.sp,
-                        letterSpacing = 3.sp
+                        fontSize = 44.sp,
+                        letterSpacing = 2.5.sp
                     ),
                     color = WarmBone
                 )
 
                 Text(
-                    text = "HOLLOW CREEK TO REDSTONE",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = strings.roadToRedstone,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp,
                     color = GoldenSand
                 )
 
                 if (isFirebaseReady) {
                     Text(
-                        text = "Sign in with your Google account to sync your road trip log, vehicle upgrades, and progress across devices.",
-                        style = MaterialTheme.typography.bodyLarge,
+                        text = strings.authSubtitle,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = WarmBone.copy(alpha = 0.88f)
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     Button(
                         onClick = {
@@ -213,44 +245,38 @@ fun AuthTitleScreen(
                             containerColor = DesertAmber,
                             contentColor = NightAsphalt
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
-                            .height(54.dp)
-                            .widthIn(min = 260.dp)
+                            .height(48.dp)
+                            .widthIn(min = 240.dp)
                             .testTag("google_sign_in_button")
                     ) {
                         if (isSigningIn) {
                             CircularProgressIndicator(
                                 color = NightAsphalt,
-                                strokeWidth = 2.5.dp,
-                                modifier = Modifier.size(20.dp)
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "SIGNING IN...",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(strings.signingIn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         } else {
-                            Icon(Icons.Default.DirectionsCar, contentDescription = null)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "SIGN IN WITH GOOGLE",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
+                            Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(strings.signInGoogle, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     if (errorMessage != null) {
                         Surface(
-                            color = NightAsphalt.copy(alpha = 0.86f),
+                            color = NightAsphalt.copy(alpha = 0.88f),
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.border(1.dp, WarningRed.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                         ) {
                             Text(
                                 text = errorMessage.orEmpty(),
-                                style = MaterialTheme.typography.bodyMedium,
+                                fontSize = 11.sp,
                                 color = WarningRed,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                     }
@@ -261,23 +287,13 @@ fun AuthTitleScreen(
                         modifier = Modifier.border(1.dp, GoldenSand.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Text(
-                                text = "LOCAL SAVE MODE",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = GoldenSand
-                            )
-                            Text(
-                                text = "Cloud sync is disabled in this APK because google-services.json was not bundled. Your road trip will save directly on this device.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = WarmBone.copy(alpha = 0.86f)
-                            )
+                            Text(strings.offlineModeTitle, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GoldenSand)
+                            Text(strings.offlineModeDesc, fontSize = 11.sp, lineHeight = 14.sp, color = WarmBone.copy(alpha = 0.86f))
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(4.dp))
 
                     Button(
                         onClick = onOfflineModeContinue,
@@ -285,25 +301,23 @@ fun AuthTitleScreen(
                             containerColor = DesertAmber,
                             contentColor = NightAsphalt
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
-                            .height(54.dp)
-                            .widthIn(min = 260.dp)
+                            .height(48.dp)
+                            .widthIn(min = 240.dp)
                             .testTag("enter_offline_menu_button")
                     ) {
-                        Icon(Icons.Default.DirectionsCar, contentDescription = null)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = "ENTER MAIN MENU",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                        )
+                        Icon(Icons.Default.DirectionsCar, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(strings.enterMainMenu, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             Text(
-                text = "3D OPEN-WORLD SURVIVAL ROAD TRIP • MOJAVE TO REDSTONE",
-                style = MaterialTheme.typography.labelSmall,
+                text = strings.footerTagline,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
                 color = MutedDust
             )
         }
@@ -312,6 +326,7 @@ fun AuthTitleScreen(
 
 @Composable
 fun TitleScreen(
+    strings: AppStrings,
     hasSavedJourney: Boolean,
     savedRegionSummary: String?,
     cloudSaveState: CloudUiState<CloudRoadTripSave?>?,
@@ -339,24 +354,22 @@ fun TitleScreen(
     var showConfirmNew by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // User-provided Sunset Highway Artwork (Full-bleed landscape)
         Image(
             painter = painterResource(id = R.drawable.bg_title_sunset),
-            contentDescription = "Dead Frequency 1998 Desert Sunset Highway",
+            contentDescription = "Dead Frequency 1998",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
 
-        // Cinematic dark scrim on the left so the menu is crisp while the sunset road shines on the right
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
-                            NightAsphalt.copy(alpha = 0.92f),
-                            NightAsphalt.copy(alpha = 0.58f),
-                            NightAsphalt.copy(alpha = 0.12f)
+                            NightAsphalt.copy(alpha = 0.93f),
+                            NightAsphalt.copy(alpha = 0.62f),
+                            NightAsphalt.copy(alpha = 0.14f)
                         )
                     )
                 )
@@ -366,7 +379,7 @@ fun TitleScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 32.dp, vertical = 20.dp),
+                .padding(horizontal = 28.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Top Status & Account Bar
@@ -377,247 +390,275 @@ fun TitleScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(NightAsphalt.copy(alpha = 0.76f))
+                            .background(NightAsphalt.copy(alpha = 0.78f))
                             .border(1.dp, RadioPhosphor.copy(alpha = pulseAlpha * 0.7f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Radio,
                             contentDescription = null,
                             tint = RadioPhosphor.copy(alpha = pulseAlpha),
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "104.7 MHz • USA 1998",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = RadioPhosphor
-                        )
+                        Text(strings.usa1998, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = RadioPhosphor)
                     }
 
                     val syncText = when (cloudSaveState) {
-                        null -> "LOCAL DEVICE SAVE"
-                        is CloudUiState.Loading -> "CLOUD SYNC..."
-                        is CloudUiState.Success -> if (cloudSaveState.data != null) "CLOUD: ${cloudSaveState.data.regionName.uppercase()}" else "CLOUD READY"
-                        is CloudUiState.Error -> "LOCAL FALLBACK"
+                        null -> strings.localSaveBadge
+                        is CloudUiState.Loading -> strings.cloudSyncing
+                        is CloudUiState.Success -> if (cloudSaveState.data != null) "${strings.cloudSavedPrefix}: ${cloudSaveState.data.regionName.uppercase()}" else strings.cloudReady
+                        is CloudUiState.Error -> strings.localFallbackBadge
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(NightAsphalt.copy(alpha = 0.76f))
+                            .background(NightAsphalt.copy(alpha = 0.78f))
                             .border(1.dp, GoldenSand.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Icon(
                             imageVector = if (cloudSaveState == null) Icons.Default.Save else Icons.Default.CloudDone,
                             contentDescription = null,
                             tint = GoldenSand,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(syncText, style = MaterialTheme.typography.labelSmall, color = GoldenSand)
+                        Text(syncText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = GoldenSand)
                     }
                 }
 
-                if (onSignOut != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Quick language chip in Top Bar
+                    OutlinedButton(
+                        onClick = {
+                            val next = if (settings.language == GameLanguage.PT) GameLanguage.EN else GameLanguage.PT
+                            onUpdateSettings { it.copy(language = next) }
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = NightAsphalt.copy(alpha = 0.76f),
+                            contentColor = GoldenSand
+                        ),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        modifier = Modifier.height(48.dp)
                     ) {
+                        Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(settings.language.code.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    if (onSignOut != null) {
                         if (!userLabel.isNullOrBlank()) {
                             Text(
                                 text = userLabel,
-                                style = MaterialTheme.typography.labelMedium,
+                                fontSize = 11.sp,
                                 color = WarmBone.copy(alpha = 0.85f),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(NightAsphalt.copy(alpha = 0.74f))
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .background(NightAsphalt.copy(alpha = 0.76f))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                         OutlinedButton(
                             onClick = onSignOut,
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = NightAsphalt.copy(alpha = 0.74f),
+                                containerColor = NightAsphalt.copy(alpha = 0.76f),
                                 contentColor = WarmBone
                             ),
+                            contentPadding = PaddingValues(horizontal = 10.dp),
                             modifier = Modifier
                                 .height(48.dp)
                                 .testTag("title_sign_out_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sign Out", style = MaterialTheme.typography.labelLarge)
+                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(strings.signOut, fontSize = 11.sp)
                         }
                     }
                 }
             }
 
-            // Main Menu Stack (Clean Left Focal Column, Zero Clutter)
-            Column(
-                modifier = Modifier.widthIn(min = 320.dp, max = 420.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            // Sleek Glassmorphic Menu Stack (Fits comfortably with zero clutter & zero scroll!)
+            Surface(
+                color = NightAsphalt.copy(alpha = 0.68f),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .widthIn(min = 310.dp, max = 390.dp)
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            listOf(DesertAmber.copy(alpha = 0.55f), RadioPhosphor.copy(alpha = 0.25f))
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    )
             ) {
-                Text(
-                    text = "DEAD FREQUENCY",
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 54.sp,
-                        letterSpacing = 3.sp
-                    ),
-                    color = WarmBone
-                )
-                Text(
-                    text = "THE ROAD TO REDSTONE",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = GoldenSand
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                if (hasSavedJourney) {
-                    Button(
-                        onClick = onContinueJourney,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DesertAmber,
-                            contentColor = NightAsphalt
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("continue_journey_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null)
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = "CONTINUE JOURNEY",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                                )
-                            }
-                            if (!savedRegionSummary.isNullOrBlank()) {
-                                Text(
-                                    text = savedRegionSummary,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = NightAsphalt.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (hasSavedJourney) {
-                    OutlinedButton(
-                        onClick = { showConfirmNew = true },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = NightAsphalt.copy(alpha = 0.72f),
-                            contentColor = WarmBone
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .testTag("new_journey_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, tint = GoldenSand)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text("NEW JOURNEY", style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                } else {
-                    Button(
-                        onClick = onNewJourney,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DesertAmber,
-                            contentColor = NightAsphalt
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("start_journey_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.DirectionsCar, contentDescription = null)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "NEW JOURNEY",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
-                        onClick = { showTutorials = true },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = NightAsphalt.copy(alpha = 0.72f),
-                            contentColor = WarmBone
+                    Text(
+                        text = "DEAD FREQUENCY",
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = 36.sp,
+                            letterSpacing = 2.sp
                         ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("tutorials_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, tint = RadioPhosphor, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Tutorials", style = MaterialTheme.typography.labelLarge)
+                        color = WarmBone
+                    )
+                    Text(
+                        text = strings.roadToRedstone,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        color = GoldenSand
+                    )
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    if (hasSavedJourney) {
+                        Button(
+                            onClick = onContinueJourney,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DesertAmber,
+                                contentColor = NightAsphalt
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("continue_journey_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(strings.continueJourney, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (!savedRegionSummary.isNullOrBlank()) {
+                                    Text(
+                                        text = savedRegionSummary,
+                                        fontSize = 10.sp,
+                                        color = NightAsphalt.copy(alpha = 0.82f)
+                                    )
+                                }
+                            }
+                        }
                     }
 
-                    OutlinedButton(
-                        onClick = { showSettings = true },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = NightAsphalt.copy(alpha = 0.72f),
-                            contentColor = WarmBone
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("settings_button")
+                    if (hasSavedJourney) {
+                        OutlinedButton(
+                            onClick = { showConfirmNew = true },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = CanyonSlate.copy(alpha = 0.72f),
+                                contentColor = WarmBone
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("new_journey_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, tint = GoldenSand, modifier = Modifier.size(17.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(strings.newJourney, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    } else {
+                        Button(
+                            onClick = onNewJourney,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DesertAmber,
+                                contentColor = NightAsphalt
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .testTag("start_journey_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Flight, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(strings.newJourney, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.Settings, contentDescription = null, tint = GoldenSand, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Settings", style = MaterialTheme.typography.labelLarge)
+                        OutlinedButton(
+                            onClick = { showTutorials = true },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = CanyonSlate.copy(alpha = 0.72f),
+                                contentColor = WarmBone
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("tutorials_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, tint = RadioPhosphor, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(strings.tutorials, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        }
+
+                        OutlinedButton(
+                            onClick = { showSettings = true },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = CanyonSlate.copy(alpha = 0.72f),
+                                contentColor = WarmBone
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("settings_button")
+                        ) {
+                            Icon(Icons.Default.Settings, contentDescription = null, tint = GoldenSand, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(strings.settings, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        }
                     }
                 }
             }
 
-            // Subtle footer
             Text(
-                text = "5 INTERCONNECTED REGIONS • FULL VEHICLE RESTORATION • 1998 MOJAVE",
-                style = MaterialTheme.typography.labelSmall,
+                text = strings.footerTagline,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
                 color = MutedDust
             )
         }
 
         if (showSettings) {
             SettingsOverlay(
+                strings = strings,
                 settings = settings,
                 onUpdate = onUpdateSettings,
                 onResetDefaults = onResetSettings,
@@ -626,11 +667,15 @@ fun TitleScreen(
         }
 
         if (showTutorials) {
-            TutorialsOverlay(onClose = { showTutorials = false })
+            TutorialsOverlay(
+                strings = strings,
+                onClose = { showTutorials = false }
+            )
         }
 
         if (showConfirmNew) {
             ConfirmNewJourneyDialog(
+                strings = strings,
                 onConfirm = {
                     showConfirmNew = false
                     onNewJourney()
@@ -643,6 +688,7 @@ fun TitleScreen(
 
 @Composable
 fun LoadingScreen(
+    strings: AppStrings,
     progress: Float,
     tip: String,
     isBootSequence: Boolean = false
@@ -668,10 +714,9 @@ fun LoadingScreen(
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // User-provided Night Crescent Moon Gas Station Artwork with subtle Ken Burns drift
         Image(
             painter = painterResource(id = R.drawable.bg_loading_night),
-            contentDescription = "Dead Frequency Night Desert Gas Station Loading Screen",
+            contentDescription = "Dead Frequency Loading Screen",
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
@@ -681,14 +726,13 @@ fun LoadingScreen(
                 }
         )
 
-        // Cinematic dark gradient scrim preserving twilight sky and glowing red pump
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            NightAsphalt.copy(alpha = 0.58f),
+                            NightAsphalt.copy(alpha = 0.56f),
                             Color.Transparent,
                             NightAsphalt.copy(alpha = 0.45f),
                             NightAsphalt.copy(alpha = 0.94f)
@@ -701,53 +745,48 @@ fun LoadingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 36.dp, vertical = 24.dp),
+                .padding(horizontal = 30.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Lockup: Brand + Animated 104.7 MHz Radio Oscilloscope
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
-                        text = "USA • 1998",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = GoldenSand
-                    )
+                    Text(strings.usa1998, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GoldenSand)
                     Text(
                         text = "DEAD FREQUENCY",
                         style = MaterialTheme.typography.displayLarge.copy(
-                            fontSize = 42.sp,
-                            letterSpacing = 3.sp
+                            fontSize = 36.sp,
+                            letterSpacing = 2.5.sp
                         ),
                         color = WarmBone
                     )
                 }
 
                 Surface(
-                    color = NightAsphalt.copy(alpha = 0.78f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.border(1.dp, RadioPhosphor.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    color = NightAsphalt.copy(alpha = 0.80f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.border(1.dp, RadioPhosphor.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Column {
-                            Text("CARRIER SIGNAL", style = MaterialTheme.typography.labelSmall, color = MutedDust)
-                            Text("104.7 MHz", style = MaterialTheme.typography.titleMedium, color = RadioPhosphor)
+                            Text(strings.carrierSignal, fontSize = 9.sp, color = MutedDust)
+                            Text("104.7 MHz", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = RadioPhosphor)
                         }
                         Canvas(
                             modifier = Modifier
-                                .width(110.dp)
-                                .height(30.dp)
+                                .width(92.dp)
+                                .height(26.dp)
                         ) {
                             val midY = size.height * 0.5f
                             val path = Path()
-                            val steps = 36
+                            val steps = 32
                             for (i in 0..steps) {
                                 val t = i / steps.toFloat()
                                 val x = t * size.width
@@ -764,45 +803,46 @@ fun LoadingScreen(
                             drawPath(
                                 path = path,
                                 color = RadioPhosphor,
-                                style = Stroke(width = 3.5f, cap = StrokeCap.Round)
+                                style = Stroke(width = 3f, cap = StrokeCap.Round)
                             )
                         }
                     }
                 }
             }
 
-            // Bottom Analog Radio Dial Progress Bar
             Surface(
-                color = NightAsphalt.copy(alpha = 0.76f),
-                shape = RoundedCornerShape(14.dp),
+                color = NightAsphalt.copy(alpha = 0.82f),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, DesertAmber.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                    .border(1.dp, DesertAmber.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 14.dp)) {
                             Text(
-                                text = if (isBootSequence) "INITIALIZING 104.7 MHz RECEIVER" else "TUNING 104.7 MHz — LOADING 3D WORLD",
-                                style = MaterialTheme.typography.labelLarge,
+                                text = if (isBootSequence) strings.bootHeader else strings.worldLoadHeader,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
                                 color = RadioPhosphor
                             )
                             Text(
                                 text = tip,
-                                style = MaterialTheme.typography.titleMedium,
+                                fontSize = 12.sp,
                                 color = WarmBone
                             )
                         }
                         Text(
                             text = "${(progress * 100).toInt()}%",
-                            style = MaterialTheme.typography.headlineMedium,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
                             color = DesertAmber
                         )
                     }
@@ -810,16 +850,16 @@ fun LoadingScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(5.dp))
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
                             .background(CanyonSlate)
-                            .border(1.dp, GoldenSand.copy(alpha = 0.35f), RoundedCornerShape(5.dp))
+                            .border(1.dp, GoldenSand.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .fillMaxWidth(progress.coerceIn(0.02f, 1f))
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(RoundedCornerShape(4.dp))
                                 .background(
                                     Brush.horizontalGradient(
                                         colors = listOf(DesertAmber, GoldenSand, RadioPhosphor)

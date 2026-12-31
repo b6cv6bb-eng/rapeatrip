@@ -30,6 +30,7 @@ data class RenderSceneSnapshot(
     val activeOverlay: ActiveOverlay,
     val timeOfDayHours: Float,
     val cameraOrbitYaw: Float,
+    val cameraPitch: Float = 0f,
     val drawDistanceZ: Float = 620f
 )
 
@@ -285,9 +286,18 @@ class GameRenderer(
         // 6. Draw 1998 Station Wagon
         vehicleRenderer.drawVehicle(v, elapsedSec, viewProjMatrix, uModelLoc, uMvpLoc, uNormLoc)
 
-        // 7. Draw Dante & Rogério (visible on foot or seated inside cabin!)
-        characterRenderer.drawCharacter(scene.dante, viewProjMatrix, uModelLoc, uMvpLoc, uNormLoc)
-        characterRenderer.drawCharacter(scene.rogerio, viewProjMatrix, uModelLoc, uMvpLoc, uNormLoc)
+        // 7. Draw Dante & Rogério (hide active player's own mesh in First-Person / Cockpit so camera never clips inside head!)
+        val hideActiveInFirstPerson =
+            scene.activeOverlay != ActiveOverlay.UNDER_HOOD_REPAIR &&
+                scene.activeOverlay != ActiveOverlay.CUSTOMIZATION &&
+                (scene.cameraMode == CameraMode.FIRST_PERSON || scene.cameraMode == CameraMode.COCKPIT)
+
+        if (!hideActiveInFirstPerson || scene.activeCharacter != CharacterId.DANTE) {
+            characterRenderer.drawCharacter(scene.dante, viewProjMatrix, uModelLoc, uMvpLoc, uNormLoc)
+        }
+        if (!hideActiveInFirstPerson || scene.activeCharacter != CharacterId.ROGERIO) {
+            characterRenderer.drawCharacter(scene.rogerio, viewProjMatrix, uModelLoc, uMvpLoc, uNormLoc)
+        }
     }
 
     private fun updateCamera(scene: RenderSceneSnapshot, dt: Float) {
@@ -315,18 +325,22 @@ class GameRenderer(
             lookAtX = v.x + sin(v.heading) * (if (scene.activeOverlay == ActiveOverlay.CUSTOMIZATION) 0.2f else 1.4f)
             lookAtY = v.y + 0.85f
             lookAtZ = v.z + cos(v.heading) * (if (scene.activeOverlay == ActiveOverlay.CUSTOMIZATION) 0.2f else 1.4f)
-        } else if (active.insideVehicle && scene.cameraMode == CameraMode.COCKPIT) {
+        } else if (active.insideVehicle && (scene.cameraMode == CameraMode.COCKPIT || scene.cameraMode == CameraMode.FIRST_PERSON)) {
             val hSin = sin(v.heading)
             val hCos = cos(v.heading)
+            val lookAngle = v.heading + scene.cameraOrbitYaw
+            val lSin = sin(lookAngle)
+            val lCos = cos(lookAngle)
+            val pTan = sin(scene.cameraPitch)
             // Driver seat eye position inside station wagon
             val eyeLocalX = -0.42f
             val eyeLocalZ = 0.20f
             targetPosX = v.x + hCos * eyeLocalX + hSin * eyeLocalZ
-            targetPosY = v.y + v.suspensionTier.rideHeight + 1.24f
+            targetPosY = v.y + v.suspensionTier.rideHeight + 1.26f
             targetPosZ = v.z - hSin * eyeLocalX + hCos * eyeLocalZ
-            lookAtX = targetPosX + hSin * 18f
-            lookAtY = targetPosY - 0.15f + v.pitch * 0.2f
-            lookAtZ = targetPosZ + hCos * 18f
+            lookAtX = targetPosX + lSin * 18f
+            lookAtY = targetPosY - 0.12f + v.pitch * 0.2f + pTan * 12f
+            lookAtZ = targetPosZ + lCos * 18f
             camX = targetPosX; camY = targetPosY; camZ = targetPosZ
             camLookX = lookAtX; camLookY = lookAtY; camLookZ = lookAtZ
             Matrix.setLookAtM(viewMatrix, 0, camX, camY, camZ, camLookX, camLookY, camLookZ, 0f, 1f, 0f)
@@ -341,6 +355,23 @@ class GameRenderer(
             lookAtX = v.x + sin(v.heading) * 4.0f
             lookAtY = v.y + 1.15f
             lookAtZ = v.z + cos(v.heading) * 4.0f
+        } else if (scene.cameraMode == CameraMode.FIRST_PERSON) {
+            // True First-Person On-Foot Eye Camera with gentle walk bob & pitch look
+            val walkBob = if (active.speed > 0.2f) sin(active.animPhase * 9.5f) * 0.045f else 0f
+            val lookAngle = active.heading
+            val lSin = sin(lookAngle)
+            val lCos = cos(lookAngle)
+            val pitchSin = sin(scene.cameraPitch)
+            targetPosX = active.x
+            targetPosY = active.y + 1.62f + walkBob
+            targetPosZ = active.z
+            lookAtX = targetPosX + lSin * 14f
+            lookAtY = targetPosY + pitchSin * 14f
+            lookAtZ = targetPosZ + lCos * 14f
+            camX = targetPosX; camY = targetPosY; camZ = targetPosZ
+            camLookX = lookAtX; camLookY = lookAtY; camLookZ = lookAtZ
+            Matrix.setLookAtM(viewMatrix, 0, camX, camY, camZ, camLookX, camLookY, camLookZ, 0f, 1f, 0f)
+            return
         } else {
             val camAngle = active.heading + scene.cameraOrbitYaw
             val dist = 4.6f

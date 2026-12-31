@@ -16,9 +16,11 @@ import com.example.data.DialogueLine
 import com.example.data.DriveGear
 import com.example.data.EngineTier
 import com.example.data.FacialExpression
+import com.example.data.GameLanguage
 import com.example.data.GameScreenRoute
 import com.example.data.GameSettings
 import com.example.data.GameSettingsStore
+import com.example.data.stringsFor
 import com.example.data.InteriorRoomState
 import com.example.data.InventoryItem
 import com.example.data.ItemCategory
@@ -70,7 +72,7 @@ sealed interface CloudUiState<out T> {
 data class GameHudState(
     val route: GameScreenRoute = GameScreenRoute.TITLE,
     val loadingProgress: Float = 0f,
-    val loadingTip: String = "Calibrating 1998 Mojave topographic sectors...",
+    val loadingTip: String = "Calibrando setores topográficos...",
     val hasSavedJourney: Boolean = false,
     val savedRegionSummary: String? = null,
     val activeCharacter: CharacterId = CharacterId.DANTE,
@@ -78,19 +80,19 @@ data class GameHudState(
     val rogerio: CharacterState = CharacterState(CharacterId.ROGERIO, -13f, 0.42f, -201f, 0.6f),
     val vehicle: VehicleState = VehicleState(),
     val currentRegion: RegionId = RegionId.HOLLOW_CREEK,
-    val cameraMode: CameraMode = CameraMode.CHASE,
+    val cameraMode: CameraMode = CameraMode.FIRST_PERSON,
     val activeOverlay: ActiveOverlay = ActiveOverlay.NONE,
     val cash: Int = 185,
-    val timeOfDayHours: Float = 17.8f, // Starts in iconic golden desert sunset!
+    val timeOfDayHours: Float = 17.8f,
     val odometerKm: Float = 0f,
     val questStage: Int = 0,
-    val objectiveText: String = "Explore Hollow Creek & recover parts to rebuild the Station Wagon",
+    val objectiveText: String = "Explore a Ilha Hollow Creek e recupere peças para montar a Perua 1998",
     val nearbyInteractable: WorldInteractable? = null,
     val isNearVehicle: Boolean = false,
     val canEnterVehicle: Boolean = false,
-    val inventory: List<InventoryItem> = defaultStartingInventory(),
-    val radioChannels: List<RadioChannel> = defaultRadioChannels(RegionId.HOLLOW_CREEK),
-    val activeRadioIndex: Int = 2, // 104.7 MHz Dead Frequency!
+    val inventory: List<InventoryItem> = defaultStartingInventory(GameLanguage.PT),
+    val radioChannels: List<RadioChannel> = defaultRadioChannels(RegionId.HOLLOW_CREEK, GameLanguage.PT),
+    val activeRadioIndex: Int = 2,
     val radioOn: Boolean = true,
     val activeEncounter: ActiveEncounter? = null,
     val activeInterior: InteriorRoomState? = null,
@@ -100,39 +102,71 @@ data class GameHudState(
     val brakePressed: Boolean = false
 )
 
-fun defaultStartingInventory(): List<InventoryItem> = listOf(
-    InventoryItem("food_jerky", "Beef Jerky Pack", ItemCategory.FOOD, 2, 12),
-    InventoryItem("water_canteen", "Desert Canteen", ItemCategory.WATER, 3, 8),
-    InventoryItem("tool_wrench", "1998 Socket Wrench", ItemCategory.TOOL, 1, 35),
-    InventoryItem("doc_manifest", "Classified Jet Manifest", ItemCategory.MYSTERY, 1, 0)
-)
-
-fun defaultRadioChannels(region: RegionId): List<RadioChannel> = listOf(
-    RadioChannel(
-        "98.3 FM",
-        "Mojave Classic Rock",
-        if (region == RegionId.BLACK_MOUNTAIN) "WEAK" else "CLEAR",
-        "\"...cruising through 1998 on Highway 66—keep your coolant topped off out there...\""
-    ),
-    RadioChannel(
-        "101.1 AM",
-        "Highway Dispatch",
-        "MODERATE",
-        "\"Traffic advisory: Dry Valley rail crossing active; rockfall caution near Black Mountain Tunnel.\""
-    ),
-    RadioChannel(
-        "104.7 MHz",
-        "DEAD FREQUENCY",
-        if (region == RegionId.REDSTONE) "STRONG" else "STATIC",
-        when (region) {
-            RegionId.HOLLOW_CREEK -> "\"...ksshh... Flight 74-B down near Hollow Creek... cargo beacon active...\""
-            RegionId.ROUTE_66 -> "\"...04-19-98... Redstone Sector-7 repeating carrier wave... do not approach...\""
-            RegionId.DRY_VALLEY -> "\"...Dante? ...Rogério? Signal bouncing off Dry Valley copper shafts...\""
-            RegionId.BLACK_MOUNTAIN -> "\"...relay locked on Redstone Federal Basin... frequency bleed at 104.7...\""
-            RegionId.REDSTONE -> "\"...CARRIER ORIGIN: SECTOR-7 SUBLEVEL. AUTHORIZATION REQUIRED...\""
-        }
+fun defaultStartingInventory(lang: GameLanguage = GameLanguage.PT): List<InventoryItem> =
+    if (lang == GameLanguage.PT) listOf(
+        InventoryItem("food_jerky", "Ração de Carne Seca", ItemCategory.FOOD, 2, 12),
+        InventoryItem("water_canteen", "Cantil do Deserto", ItemCategory.WATER, 3, 8),
+        InventoryItem("tool_wrench", "Chave Soquete 1998", ItemCategory.TOOL, 1, 35),
+        InventoryItem("doc_manifest", "Manifesto Clandestino", ItemCategory.MYSTERY, 1, 0)
+    ) else listOf(
+        InventoryItem("food_jerky", "Beef Jerky Pack", ItemCategory.FOOD, 2, 12),
+        InventoryItem("water_canteen", "Desert Canteen", ItemCategory.WATER, 3, 8),
+        InventoryItem("tool_wrench", "1998 Socket Wrench", ItemCategory.TOOL, 1, 35),
+        InventoryItem("doc_manifest", "Classified Jet Manifest", ItemCategory.MYSTERY, 1, 0)
     )
-)
+
+fun defaultRadioChannels(region: RegionId, lang: GameLanguage = GameLanguage.PT): List<RadioChannel> =
+    if (lang == GameLanguage.PT) listOf(
+        RadioChannel(
+            "98.3 FM",
+            "Mojave Classic Rock",
+            if (region == RegionId.BLACK_MOUNTAIN) "FRACO" else "LIMPO",
+            "\"...cruzando a Rota 66 em 1998 — mantenha o radiador cheio no deserto...\""
+        ),
+        RadioChannel(
+            "101.1 AM",
+            "Boletim Rodoviário",
+            "MÉDIO",
+            "\"Aviso: travessia férrea de Dry Valley ativa; atenção a pedras em Black Mountain.\""
+        ),
+        RadioChannel(
+            "104.7 MHz",
+            "FREQUÊNCIA MORTA",
+            if (region == RegionId.REDSTONE) "FORTE" else "ESTÁTICA",
+            when (region) {
+                RegionId.HOLLOW_CREEK -> "\"...ksshh... Voo 74-B abatido na Ilha Hollow Creek... sinal da carga ativo...\""
+                RegionId.ROUTE_66 -> "\"...04-19-98... Setor-7 Redstone repetindo portadora... não se aproxime...\""
+                RegionId.DRY_VALLEY -> "\"...Dante? ...Rogério? Sinal rebatendo nas minas de Dry Valley...\""
+                RegionId.BLACK_MOUNTAIN -> "\"...repetidora travada na bacia de Redstone... interferência em 104.7...\""
+                RegionId.REDSTONE -> "\"...ORIGEM DA PORTADORA: SUBSOLO SETOR-7. AUTORIZAÇÃO EXIGIDA...\""
+            }
+        )
+    ) else listOf(
+        RadioChannel(
+            "98.3 FM",
+            "Mojave Classic Rock",
+            if (region == RegionId.BLACK_MOUNTAIN) "WEAK" else "CLEAR",
+            "\"...cruising through 1998 on Highway 66—keep your coolant topped off out there...\""
+        ),
+        RadioChannel(
+            "101.1 AM",
+            "Highway Dispatch",
+            "MODERATE",
+            "\"Traffic advisory: Dry Valley rail crossing active; rockfall caution near Black Mountain Tunnel.\""
+        ),
+        RadioChannel(
+            "104.7 MHz",
+            "DEAD FREQUENCY",
+            if (region == RegionId.REDSTONE) "STRONG" else "STATIC",
+            when (region) {
+                RegionId.HOLLOW_CREEK -> "\"...ksshh... Flight 74-B down on Hollow Creek Island... cargo beacon active...\""
+                RegionId.ROUTE_66 -> "\"...04-19-98... Redstone Sector-7 repeating carrier wave... do not approach...\""
+                RegionId.DRY_VALLEY -> "\"...Dante? ...Rogério? Signal bouncing off Dry Valley copper shafts...\""
+                RegionId.BLACK_MOUNTAIN -> "\"...relay locked on Redstone Federal Basin... frequency bleed at 104.7...\""
+                RegionId.REDSTONE -> "\"...CARRIER ORIGIN: SECTOR-7 SUBLEVEL. AUTHORIZATION REQUIRED...\""
+            }
+        )
+    )
 
 class GameViewModel(
     private val repository: GameRepository,
@@ -168,13 +202,15 @@ class GameViewModel(
                 )
         }
 
-    // Lock-free simulation state mutated on GL render thread & synced to StateFlow at ~20Hz
     @Volatile var joyX: Float = 0f
     @Volatile var joyY: Float = 0f
     @Volatile var cameraOrbitYaw: Float = 0f
+    @Volatile var cameraPitch: Float = 0f
     @Volatile private var gasInput: Boolean = false
     @Volatile private var brakeInput: Boolean = false
     @Volatile private var sprintInput: Boolean = false
+
+    private val isPt: Boolean get() = settingsState.value.language == GameLanguage.PT
 
     private val simLock = Any()
     private var dante = CharacterState(CharacterId.DANTE, -10f, WorldTerrain.terrainHeight(-10f, -203f), -203f, 0.2f)
@@ -196,8 +232,8 @@ class GameViewModel(
     private var timeOfDay = 17.8f
     private var odometerKm = 0f
     private var questStage = 0
-    private var inventory = defaultStartingInventory().toMutableList()
-    private var cameraMode = CameraMode.CHASE
+    private var inventory = defaultStartingInventory(settingsStore.settings.value.language).toMutableList()
+    private var cameraMode = CameraMode.FIRST_PERSON
     private var activeOverlay = ActiveOverlay.NONE
     private var timedAnimRemaining = 0f
     private var hudSyncAccum = 0f
@@ -237,10 +273,18 @@ class GameViewModel(
 
     fun updateSettings(transform: (GameSettings) -> GameSettings) {
         settingsStore.update(transform)
+        synchronized(simLock) {
+            val active = if (activeChar == CharacterId.DANTE) dante else rogerio
+            if (active.insideVehicle) {
+                cameraMode = if (settingsState.value.firstPersonDriving) CameraMode.FIRST_PERSON else CameraMode.CHASE
+            }
+        }
+        syncHudNow()
     }
 
     fun resetSettings() {
         settingsStore.resetDefaults()
+        syncHudNow()
     }
 
     fun startNewJourney() {
@@ -248,7 +292,19 @@ class GameViewModel(
             repository.clearAll()
             cloudRepository?.deleteRoadTrip(currentUserId)
             resetWorldState()
-            runLoadingSequence("Reconstructing flight telemetry from Hollow Creek crash site...")
+            syncHudNow()
+            _hudState.update { it.copy(route = GameScreenRoute.INTRO_FLIGHT) }
+        }
+    }
+
+    fun finishPlaneIntro() {
+        viewModelScope.launch {
+            val msg = if (isPt) {
+                "Reconstruindo telemetria da queda na Ilha de Hollow Creek..."
+            } else {
+                "Reconstructing flight telemetry from Hollow Creek Island crash site..."
+            }
+            runLoadingSequence(msg)
         }
     }
 
@@ -274,9 +330,22 @@ class GameViewModel(
                     odometerKm = saved.odometerKm
                     questStage = saved.questStage
                     activeOverlay = ActiveOverlay.NONE
+                    val active = if (activeChar == CharacterId.DANTE) dante else rogerio
+                    cameraMode = if (active.insideVehicle && !settingsState.value.firstPersonDriving) {
+                        CameraMode.CHASE
+                    } else {
+                        CameraMode.FIRST_PERSON
+                    }
+                    cameraOrbitYaw = 0f
+                    cameraPitch = 0f
                 }
                 syncHudNow()
-                runLoadingSequence("Restoring 1998 road log — ${RegionId.fromZ(vehicle.z).title}...")
+                val tip = if (isPt) {
+                    "Restaurando diário de 1998 — ${RegionId.fromZ(vehicle.z).title}..."
+                } else {
+                    "Restoring 1998 road log — ${RegionId.fromZ(vehicle.z).title}..."
+                }
+                runLoadingSequence(tip)
             } else {
                 startNewJourney()
             }
@@ -284,15 +353,11 @@ class GameViewModel(
     }
 
     private suspend fun runLoadingSequence(tip: String) {
-        val tips = listOf(
-            tip,
-            "Dante navigates & conserves fuel; Rogério repairs faster & haggles better.",
-            "Open the Station Wagon hood to install missing engine, radiator, battery & wheels.",
-            "Tune into 104.7 MHz Dead Frequency as you drive north toward Redstone."
-        )
+        val localizedTips = stringsFor(settingsState.value.language).worldLoadTips
+        val tips = listOf(tip) + localizedTips
         _hudState.update { it.copy(route = GameScreenRoute.LOADING, loadingProgress = 0.05f, loadingTip = tips[0]) }
         for (i in 1..20) {
-            delay(65L)
+            delay(60L)
             val p = i / 20f
             val tipIdx = (i / 6).coerceAtMost(tips.lastIndex)
             _hudState.update { it.copy(loadingProgress = p, loadingTip = tips[tipIdx]) }
@@ -300,21 +365,36 @@ class GameViewModel(
         _hudState.update { it.copy(route = GameScreenRoute.PLAYING) }
         if (!triggeredEncounters.contains("intro_crash")) {
             triggeredEncounters.add("intro_crash")
-            showEncounter(
+            val enc = if (isPt) {
                 ActiveEncounter(
                     id = "intro_crash",
-                    title = "HOLLOW CREEK CRASH SITE — 1998",
+                    title = "DESTROÇOS NA ILHA HOLLOW CREEK — 1998",
                     region = RegionId.HOLLOW_CREEK,
                     lines = listOf(
-                        DialogueLine("Dante", CharacterId.DANTE, "The jet's avionics died mid-air right over that relay tower. The cargo is still sealed, but we're stranded.", FacialExpression.STRESSED),
-                        DialogueLine("Rogério", CharacterId.ROGERIO, "Look on the bright side, captain—nobody died, and there's a vintage '98 station wagon by that hangar! Missing half its guts, though.", FacialExpression.AMUSED),
+                        DialogueLine("Dante", CharacterId.DANTE, "Conseguimos pousar na ilha antes da turbina explodir. A carga clandestina continua trancada nos destroços, mas o jato morreu.", FacialExpression.STRESSED),
+                        DialogueLine("Rogério", CharacterId.ROGERIO, "Olha o lado bom, piloto: estamos vivos e ali no hangar tem uma perua 1998 desmontada!", FacialExpression.AMUSED),
+                        DialogueLine("Dante", CharacterId.DANTE, "Se acharmos o motor, radiador, bateria e duas rodas em volta da pista, montamos ela e seguimos até Redstone.", FacialExpression.FOCUSED)
+                    ),
+                    choices = listOf(
+                        DialogueChoice("Procurar peças da perua", "1ª Pessoa Ativa", "close")
+                    )
+                )
+            } else {
+                ActiveEncounter(
+                    id = "intro_crash",
+                    title = "HOLLOW CREEK ISLAND CRASH SITE — 1998",
+                    region = RegionId.HOLLOW_CREEK,
+                    lines = listOf(
+                        DialogueLine("Dante", CharacterId.DANTE, "We put the jet down on the island before the turbine blew. The clandestine cargo is still locked, but the plane is done.", FacialExpression.STRESSED),
+                        DialogueLine("Rogério", CharacterId.ROGERIO, "Look on the bright side, captain—we're breathing, and there's a stripped '98 station wagon by that hangar!", FacialExpression.AMUSED),
                         DialogueLine("Dante", CharacterId.DANTE, "If we scavenge the engine, radiator, battery, and two wheels around the airstrip, we can rebuild it and drive to Redstone.", FacialExpression.FOCUSED)
                     ),
                     choices = listOf(
-                        DialogueChoice("Let's inspect the wagon & scavenge parts", "Rogério +5% Stamina", "close")
+                        DialogueChoice("Scavenge wagon parts", "First-Person Ready", "close")
                     )
                 )
-            )
+            }
+            showEncounter(enc)
         }
     }
 
@@ -333,12 +413,14 @@ class GameViewModel(
             traffic = WorldBuilder.createInitialTraffic().toMutableList()
             pedestrians = WorldBuilder.createInitialPedestrians().toMutableList()
             triggeredEncounters.clear()
-            inventory = defaultStartingInventory().toMutableList()
+            inventory = defaultStartingInventory(settingsState.value.language).toMutableList()
             cash = 185
             timeOfDay = 17.8f
             odometerKm = 0f
             questStage = 0
-            cameraMode = CameraMode.CHASE
+            cameraMode = CameraMode.FIRST_PERSON
+            cameraOrbitYaw = 0f
+            cameraPitch = 0f
             activeOverlay = ActiveOverlay.NONE
         }
     }
@@ -356,6 +438,7 @@ class GameViewModel(
             activeOverlay = activeOverlay,
             timeOfDayHours = timeOfDay,
             cameraOrbitYaw = cameraOrbitYaw,
+            cameraPitch = cameraPitch,
             drawDistanceZ = settingsState.value.graphicsQuality.drawDistanceZ
         )
     }
@@ -380,12 +463,27 @@ class GameViewModel(
         _hudState.update { it.copy(isSprinting = sprintInput) }
     }
 
+    fun addCameraLook(deltaYaw: Float, deltaPitch: Float) {
+        synchronized(simLock) {
+            val active = if (activeChar == CharacterId.DANTE) dante else rogerio
+            if (!active.insideVehicle && cameraMode == CameraMode.FIRST_PERSON) {
+                val updated = active.copy(heading = active.heading + deltaYaw)
+                if (activeChar == CharacterId.DANTE) dante = updated else rogerio = updated
+                cameraPitch = (cameraPitch + deltaPitch).coerceIn(-0.68f, 0.72f)
+            } else {
+                cameraOrbitYaw = (cameraOrbitYaw + deltaYaw).coerceIn(-1.9f, 1.9f)
+                cameraPitch = (cameraPitch + deltaPitch).coerceIn(-0.42f, 0.55f)
+            }
+        }
+    }
+
     fun addCameraOrbit(deltaYaw: Float) {
-        cameraOrbitYaw = (cameraOrbitYaw + deltaYaw).coerceIn(-1.9f, 1.9f)
+        addCameraLook(deltaYaw, 0f)
     }
 
     fun resetCameraOrbit() {
         cameraOrbitYaw = 0f
+        cameraPitch = 0f
     }
 
     fun stepSimulation(dt: Float) {
@@ -427,49 +525,81 @@ class GameViewModel(
             if (reg == RegionId.ROUTE_66 && !triggeredEncounters.contains("enter_r66")) {
                 triggeredEncounters.add("enter_r66")
                 questStage = maxOf(questStage, 2)
-                encounterToOpen = ActiveEncounter(
+                encounterToOpen = if (isPt) ActiveEncounter(
+                    id = "enter_r66",
+                    title = "ESTRADA PARA O NADA — ROTA 66",
+                    region = RegionId.ROUTE_66,
+                    lines = listOf(
+                        DialogueLine("Rogério", CharacterId.ROGERIO, "Ouve esse motor roncar! Falei que meu conserto era nível oficina de luxo. Próxima parada: Starlight Diner.", FacialExpression.AMUSED),
+                        DialogueLine("Dante", CharacterId.DANTE, "De olho na temperatura e no combustível. A queda do avião não foi acidente — alguém derrubou nosso transponder de Redstone.", FacialExpression.FOCUSED)
+                    )
+                ) else ActiveEncounter(
                     id = "enter_r66",
                     title = "HIGHWAY TO NOWHERE — ROUTE 66",
                     region = RegionId.ROUTE_66,
                     lines = listOf(
                         DialogueLine("Rogério", CharacterId.ROGERIO, "Hear that engine purr! Told you my wrench work was museum-grade. Next stop: Starlight Diner for cherry pie.", FacialExpression.AMUSED),
-                        DialogueLine("Dante", CharacterId.DANTE, "Keep your eyes on the temperature gauge and fuel. And listen to 104.7 MHz—the crash wasn't an accident. Someone jammed our transponder from Redstone.", FacialExpression.FOCUSED)
+                        DialogueLine("Dante", CharacterId.DANTE, "Keep your eyes on the temperature gauge and fuel. Someone jammed our transponder from Redstone.", FacialExpression.FOCUSED)
                     )
                 )
             } else if (reg == RegionId.DRY_VALLEY && !triggeredEncounters.contains("enter_dv")) {
                 triggeredEncounters.add("enter_dv")
                 questStage = maxOf(questStage, 3)
-                encounterToOpen = ActiveEncounter(
+                encounterToOpen = if (isPt) ActiveEncounter(
+                    id = "enter_dv",
+                    title = "CIDADE MINERADORA DE DRY VALLEY",
+                    region = RegionId.DRY_VALLEY,
+                    lines = listOf(
+                        DialogueLine("Dante", CharacterId.DANTE, "Dry Valley. Antes de subir Black Mountain Pass, melhor revisar a suspensão e os freios na oficina.", FacialExpression.CALM),
+                        DialogueLine("Rogério", CharacterId.ROGERIO, "Deixa o mecânico comigo. Garanto desconto nas peças e ainda descubro sobre a carga secreta.", FacialExpression.AMUSED)
+                    )
+                ) else ActiveEncounter(
                     id = "enter_dv",
                     title = "DRY VALLEY MINING TOWN",
                     region = RegionId.DRY_VALLEY,
                     lines = listOf(
-                        DialogueLine("Dante", CharacterId.DANTE, "Dry Valley. Before we climb Black Mountain Pass, we should tune the suspension and check our brakes at the town garage.", FacialExpression.CALM),
-                        DialogueLine("Rogério", CharacterId.ROGERIO, "Leave the mechanic at Dry Valley Auto Works to me. I can talk him into a fair deal—and maybe ask around the saloon about the military convoy.", FacialExpression.AMUSED)
+                        DialogueLine("Dante", CharacterId.DANTE, "Dry Valley. Before we climb Black Mountain Pass, let's tune the suspension and brakes at the garage.", FacialExpression.CALM),
+                        DialogueLine("Rogério", CharacterId.ROGERIO, "Leave the mechanic to me. I'll get a fair discount and ask around about the convoy.", FacialExpression.AMUSED)
                     )
                 )
             } else if (reg == RegionId.BLACK_MOUNTAIN && !triggeredEncounters.contains("enter_bm")) {
                 triggeredEncounters.add("enter_bm")
                 questStage = maxOf(questStage, 4)
-                encounterToOpen = ActiveEncounter(
+                encounterToOpen = if (isPt) ActiveEncounter(
+                    id = "enter_bm",
+                    title = "BLACK MOUNTAIN PASS",
+                    region = RegionId.BLACK_MOUNTAIN,
+                    lines = listOf(
+                        DialogueLine("Rogério", CharacterId.ROGERIO, "Olha esse desfiladeiro! Se o radiador ferver nessas curvas, vamos ter que empurrar a perua.", FacialExpression.SURPRISED),
+                        DialogueLine("Dante", CharacterId.DANTE, "Mão firme no volante pela ponte e pelo túnel. Redstone fica logo após a descida.", FacialExpression.FOCUSED)
+                    )
+                ) else ActiveEncounter(
                     id = "enter_bm",
                     title = "BLACK MOUNTAIN PASS",
                     region = RegionId.BLACK_MOUNTAIN,
                     lines = listOf(
                         DialogueLine("Rogério", CharacterId.ROGERIO, "Whoa—look at that canyon drop! If our radiator boils over on these switchbacks, we're walking.", FacialExpression.SURPRISED),
-                        DialogueLine("Dante", CharacterId.DANTE, "Stay smooth on the throttle through the bridge and the ridge tunnel. Redstone Basin lies right beyond the summit.", FacialExpression.FOCUSED)
+                        DialogueLine("Dante", CharacterId.DANTE, "Stay smooth through the bridge and ridge tunnel. Redstone Basin lies right beyond the summit.", FacialExpression.FOCUSED)
                     )
                 )
             } else if (reg == RegionId.REDSTONE && !triggeredEncounters.contains("enter_rs")) {
                 triggeredEncounters.add("enter_rs")
                 questStage = maxOf(questStage, 5)
-                encounterToOpen = ActiveEncounter(
+                encounterToOpen = if (isPt) ActiveEncounter(
+                    id = "enter_rs",
+                    title = "METRÓPOLE DE REDSTONE",
+                    region = RegionId.REDSTONE,
+                    lines = listOf(
+                        DialogueLine("Dante", CharacterId.DANTE, "Chegamos em Redstone. A torre verde no fim da avenida — Complexo Setor-7 — é a origem dos 104.7 MHz.", FacialExpression.FOCUSED),
+                        DialogueLine("Rogério", CharacterId.ROGERIO, "De um avião em chamas na ilha até uma base secreta numa perua 1998. Vamos até o portão do Setor-7.", FacialExpression.AMUSED)
+                    )
+                ) else ActiveEncounter(
                     id = "enter_rs",
                     title = "REDSTONE METROPOLIS",
                     region = RegionId.REDSTONE,
                     lines = listOf(
-                        DialogueLine("Dante", CharacterId.DANTE, "We made it to Redstone. That green signal tower at the south end of the boulevard—Sector-7 Federal Complex—is broadcasting on 104.7 MHz.", FacialExpression.FOCUSED),
-                        DialogueLine("Rogério", CharacterId.ROGERIO, "From a burning jet in the desert to a government black-site in a '98 station wagon. Let's roll up to the Sector-7 Gate and get answers.", FacialExpression.AMUSED)
+                        DialogueLine("Dante", CharacterId.DANTE, "We made it to Redstone. That green tower at the south end — Sector-7 Complex — is broadcasting 104.7 MHz.", FacialExpression.FOCUSED),
+                        DialogueLine("Rogério", CharacterId.ROGERIO, "From a burning jet on an island to a black-site in a '98 station wagon. Let's roll up to the Sector-7 Gate.", FacialExpression.AMUSED)
                     )
                 )
             }
@@ -489,7 +619,7 @@ class GameViewModel(
 
         if (shouldSync) syncHudNow()
         if (shouldAutoSave) saveGameAsync()
-        if (encounterToOpen != null) showEncounter(encounterToOpen!!)
+        encounterToOpen?.let { showEncounter(it) }
     }
 
     private fun stepOnFootMovement(dt: Float) {
@@ -505,12 +635,9 @@ class GameViewModel(
             }
             val forward = -joyY
             val strafe = joyX
-            val inputAngle = atan2(strafe, forward) + cameraOrbitYaw
-            val targetHeading = c.heading + inputAngle * dt * 2.8f
-            val moveHeading = atan2(strafe, forward) + c.heading
 
-            // Smooth intuitive movement relative to current camera direction
-            val camDir = c.heading + cameraOrbitYaw
+            val isFp = cameraMode == CameraMode.FIRST_PERSON
+            val camDir = if (isFp) c.heading else (c.heading + cameraOrbitYaw)
             val worldMoveX = (sin(camDir) * forward + cos(camDir) * strafe) * moveSpeed * dt
             val worldMoveZ = (cos(camDir) * forward - sin(camDir) * strafe) * moveSpeed * dt
 
@@ -521,7 +648,6 @@ class GameViewModel(
             val (rx, rz) = resolveCollisions(nx, nz, 0.55f, includeVehicle = true)
             nx = rx; nz = rz
 
-            val newHeading = atan2(worldMoveX, worldMoveZ)
             val ny = WorldTerrain.terrainHeight(nx, nz)
             val anim = when {
                 c.carryingPart != null -> CharacterAnimation.CARRY
@@ -529,16 +655,23 @@ class GameViewModel(
                 else -> CharacterAnimation.WALK
             }
             val newStamina = if (sprinting) (c.stamina - dt * 11f).coerceAtLeast(0f) else (c.stamina + dt * 6f).coerceAtMost(100f)
+            val updatedHeading = if (isFp) {
+                c.heading
+            } else {
+                val newHeading = atan2(worldMoveX, worldMoveZ)
+                lerpAngle(c.heading, newHeading, (dt * 10f).coerceIn(0f, 1f))
+            }
             c = c.copy(
                 x = nx, y = ny, z = nz,
-                heading = lerpAngle(c.heading, newHeading, (dt * 10f).coerceIn(0f, 1f)),
+                heading = updatedHeading,
                 speed = moveSpeed * mag,
                 animation = anim,
                 animPhase = c.animPhase + dt,
                 stamina = newStamina
             )
-            // Keep camera orbit subtle when turning
-            cameraOrbitYaw *= (1f - dt * 1.4f).coerceIn(0f, 1f)
+            if (!isFp) {
+                cameraOrbitYaw *= (1f - dt * 1.4f).coerceIn(0f, 1f)
+            }
         } else {
             val anim = when {
                 timedAnimRemaining > 0f -> c.animation
@@ -827,7 +960,7 @@ class GameViewModel(
             }
         }
         val who = activeChar
-        postToast("Controlling ${who.fullName} — ${who.specialty}")
+        postToast(if (isPt) "Controlando ${who.fullName}" else "Controlling ${who.fullName}")
         syncHudNow()
     }
 
@@ -837,7 +970,7 @@ class GameViewModel(
             val active = if (activeChar == CharacterId.DANTE) dante else rogerio
             if (active.insideVehicle) {
                 if (abs(vehicle.speed) > 2.5f) {
-                    msg = "Slow the Station Wagon down before exiting!"
+                    msg = if (isPt) "Freie a Perua antes de sair!" else "Slow the Station Wagon down before exiting!"
                 } else {
                     val hSin = sin(vehicle.heading)
                     val hCos = cos(vehicle.heading)
@@ -855,13 +988,14 @@ class GameViewModel(
                         insideVehicle = false, isDriver = false, animation = CharacterAnimation.ENTER_EXIT
                     )
                     timedAnimRemaining = 0.7f
-                    cameraMode = CameraMode.CHASE
-                    msg = "Exited Station Wagon"
+                    cameraMode = CameraMode.FIRST_PERSON
+                    cameraOrbitYaw = 0f
+                    cameraPitch = 0f
+                    msg = if (isPt) "Saiu da Perua 1998" else "Exited Station Wagon"
                 }
             } else {
                 val dist = hypot(active.x - vehicle.x, active.z - vehicle.z)
                 if (dist <= 5.5f) {
-                    // Automatically install carried part if carrying one!
                     if (active.carryingPart != null) {
                         installCarriedPartInternal()
                         return
@@ -869,14 +1003,17 @@ class GameViewModel(
                     if (!vehicle.isDrivable) {
                         vehicle = vehicle.copy(hoodOpen = true)
                         activeOverlay = ActiveOverlay.UNDER_HOOD_REPAIR
-                        msg = "Station Wagon needs assembly! Open the repair bench."
+                        msg = if (isPt) "Faltam peças na Perua! Confira a bancada." else "Station Wagon needs assembly! Check the bench."
                     } else {
                         vehicle = vehicle.copy(driverDoorOpen = false, passengerDoorOpen = false, hoodOpen = false, trunkOpen = false)
                         syncCharactersInVehicle(0.016f)
-                        msg = "Entered Station Wagon (${active.id.displayName} driving)"
+                        cameraMode = if (settingsState.value.firstPersonDriving) CameraMode.FIRST_PERSON else CameraMode.CHASE
+                        cameraOrbitYaw = 0f
+                        cameraPitch = 0f
+                        msg = if (isPt) "Entrou na Perua (${active.id.displayName} dirigindo)" else "Entered Station Wagon (${active.id.displayName} driving)"
                     }
                 } else {
-                    msg = "Walk closer to the Station Wagon to enter"
+                    msg = if (isPt) "Chegue mais perto da Perua para entrar" else "Walk closer to the Station Wagon to enter"
                 }
             }
         }
@@ -895,14 +1032,12 @@ class GameViewModel(
             val c = if (activeChar == CharacterId.DANTE) dante else rogerio
             if (c.insideVehicle) return
 
-            // 1. Check if near vehicle & carrying a scavenged part!
             val distToCar = hypot(c.x - vehicle.x, c.z - vehicle.z)
             if (distToCar <= 4.8f && c.carryingPart != null) {
                 installCarriedPartInternal()
                 return
             }
 
-            // 2. Check nearest interactable
             val nearest = interactables.filter { !it.collected }
                 .minByOrNull { hypot(c.x - it.x, c.z - it.z) }
             if (nearest != null && hypot(c.x - nearest.x, c.z - nearest.z) <= nearest.radius) {
@@ -913,13 +1048,12 @@ class GameViewModel(
                         if (idx >= 0) interactables[idx] = nearest.copy(collected = true)
 
                         if (part == CarPartType.FUEL_CAN) {
-                            addInventoryItem(InventoryItem("part_fuel", part.displayName, ItemCategory.FUEL, 1, 28, part))
-                            toastMsg = "Collected 20L Unleaded Jerry Can! Walk to the car to refuel."
+                            addInventoryItem(InventoryItem("part_fuel", if (isPt) "Galão 20L" else part.displayName, ItemCategory.FUEL, 1, 28, part))
+                            toastMsg = if (isPt) "Pegou Galão 20L! Leve até o carro para abastecer." else "Collected 20L Jerry Can! Walk to the car to refuel."
                         } else if (part == CarPartType.REPAIR_KIT) {
-                            addInventoryItem(InventoryItem("part_kit", part.displayName, ItemCategory.TOOL, 1, 45, part))
-                            toastMsg = "Picked up Mechanic Tool Roll!"
+                            addInventoryItem(InventoryItem("part_kit", if (isPt) "Kit Mecânico" else part.displayName, ItemCategory.TOOL, 1, 45, part))
+                            toastMsg = if (isPt) "Kit de Ferramentas coletado!" else "Picked up Mechanic Tool Roll!"
                         } else {
-                            // Character physically carries the 3D part in their hands!
                             if (c.carryingPart != null) {
                                 addInventoryItem(InventoryItem("carried_${c.carryingPart.name}", c.carryingPart.displayName, ItemCategory.CAR_PART, 1, 40, c.carryingPart))
                             }
@@ -928,7 +1062,7 @@ class GameViewModel(
                             } else {
                                 rogerio = rogerio.copy(carryingPart = part, animation = CharacterAnimation.CARRY)
                             }
-                            toastMsg = "Carrying ${part.displayName}! Bring it to the Station Wagon."
+                            toastMsg = if (isPt) "Carregando ${part.displayName}! Leve até a Perua." else "Carrying ${part.displayName}! Bring it to the Station Wagon."
                         }
                     }
                     WorldInteractableType.GAS_PUMP -> {
@@ -936,22 +1070,31 @@ class GameViewModel(
                         val discount = if (activeChar == CharacterId.ROGERIO) 0.75f else 1.0f
                         val cost = (needed * 0.45f * discount).toInt().coerceAtLeast(5)
                         if (needed < 2f) {
-                            toastMsg = "Fuel tank is already full!"
+                            toastMsg = if (isPt) "Tanque já está cheio!" else "Fuel tank is already full!"
                         } else if (cash >= cost) {
                             cash -= cost
                             vehicle = vehicle.copy(fuelLevel = 100f)
-                            toastMsg = "Filled tank to 100% ($$cost)"
+                            toastMsg = if (isPt) "Tanque cheio 100% (-$$cost)" else "Filled tank to 100% ($$cost)"
                         } else {
-                            toastMsg = "Need $$cost for a full tank (have $$cash)."
+                            toastMsg = if (isPt) "Precisa de $$cost (tem $$cash)." else "Need $$cost for a full tank (have $$cash)."
                         }
                     }
                     WorldInteractableType.DINER_DOOR, WorldInteractableType.GENERAL_STORE -> {
-                        openInterior = InteriorRoomState(
+                        openInterior = if (isPt) InteriorRoomState(
+                            buildingName = nearest.interiorName ?: nearest.title,
+                            region = nearest.region,
+                            description = "Luzes fluorescentes de 1998, mesas retrô e um rádio AM chiando no balcão.",
+                            npcName = if (nearest.region == RegionId.ROUTE_66) "Mabel (Dona do Diner)" else "Clara (Atendente)",
+                            npcGreeting = "\"Longe da queda do avião, rapazes. Temos café, rações, água e peças.\"",
+                            canBuySupplies = true,
+                            canRest = nearest.region == RegionId.REDSTONE,
+                            mysteryClue = "Caminhões militares passaram rumo ao Setor-7 de Redstone esta semana."
+                        ) else InteriorRoomState(
                             buildingName = nearest.interiorName ?: nearest.title,
                             region = nearest.region,
                             description = "Warm 1998 fluorescent lighting, Formica booths, and a crackling AM radio behind the counter.",
                             npcName = if (nearest.region == RegionId.ROUTE_66) "Mabel (Diner Owner)" else "Clara (Storekeeper)",
-                            npcGreeting = "\"Long way from the crash, boys. Coffee's hot and the shelves still have jerky, canteens, and repair kits.\"",
+                            npcGreeting = "\"Long way from the crash, boys. Coffee's hot and we have jerky, canteens, and repair kits.\"",
                             canBuySupplies = true,
                             canRest = nearest.region == RegionId.REDSTONE,
                             mysteryClue = "Heard military convoy trucks heading north toward Redstone Sector-7 all week."
@@ -960,20 +1103,39 @@ class GameViewModel(
                     WorldInteractableType.REPAIR_GARAGE -> {
                         openRepair = true
                         openCust = true
-                        openInterior = InteriorRoomState(
+                        openInterior = if (isPt) InteriorRoomState(
+                            buildingName = nearest.interiorName ?: nearest.title,
+                            region = nearest.region,
+                            description = "Elevador hidráulico, chaves pneumáticas, pneus e tintas automotivas.",
+                            npcName = "Big Ed (Mestre Mecânico)",
+                            npcGreeting = if (activeChar == CharacterId.ROGERIO)
+                                "\"Mãos sujas de graxa — gostei! 25% de desconto na oficina pra você.\""
+                            else "\"Pode encostar a perua 98! Trocamos pneus, suspensão ou colocamos motor V8.\"",
+                            canBuySupplies = true,
+                            canRepairOrTune = true
+                        ) else InteriorRoomState(
                             buildingName = nearest.interiorName ?: nearest.title,
                             region = nearest.region,
                             description = "Hydraulic lift, pneumatic wrenches, tire racks, and custom 1998 body-shop paint cans.",
                             npcName = "Big Ed (Master Mechanic)",
                             npcGreeting = if (activeChar == CharacterId.ROGERIO)
-                                "\"You've got grease under your nails, amigo—I like that! 25% shop discount for a fellow wrench.\""
+                                "\"You've got grease under your nails—I like that! 25% shop discount for a fellow wrench.\""
                             else "\"Pull that '98 wagon in! We can swap tires, lift the suspension, or drop in a tuned V8.\"",
                             canBuySupplies = true,
                             canRepairOrTune = true
                         )
                     }
                     WorldInteractableType.PAYPHONE -> {
-                        openEncounter = ActiveEncounter(
+                        openEncounter = if (isPt) ActiveEncounter(
+                            id = "payphone_clue",
+                            title = "ORELLÃO DE COYOTE CREST",
+                            region = nearest.region,
+                            lines = listOf(
+                                DialogueLine("Voz Desconhecida", null, "\"...Dante Moreira? Não confie no manifesto que saiu de Mojave. O Setor-7 espera por essa carga...\"", FacialExpression.SURPRISED),
+                                DialogueLine("Dante", CharacterId.DANTE, "A linha caiu — só ficou o zumbido de 104.7 MHz.", FacialExpression.STRESSED),
+                                DialogueLine("Rogério", CharacterId.ROGERIO, "Sinistro. Ainda bem que peguei ferramentas extras.", FacialExpression.CALM)
+                            )
+                        ) else ActiveEncounter(
                             id = "payphone_clue",
                             title = "COYOTE CREST PAYPHONE",
                             region = nearest.region,
@@ -985,7 +1147,15 @@ class GameViewModel(
                         )
                     }
                     WorldInteractableType.RADIO_TOWER, WorldInteractableType.SCENIC_VIEWPOINT -> {
-                        openEncounter = ActiveEncounter(
+                        openEncounter = if (isPt) ActiveEncounter(
+                            id = "tower_${nearest.id}",
+                            title = nearest.title.uppercase(),
+                            region = nearest.region,
+                            lines = listOf(
+                                DialogueLine("Dante", CharacterId.DANTE, "A antena aponta direto para a bacia federal de Redstone.", FacialExpression.FOCUSED),
+                                DialogueLine("Rogério", CharacterId.ROGERIO, "Quem derrubou nosso jato queria interceptar a carga antes de Redstone.", FacialExpression.SURPRISED)
+                            )
+                        ) else ActiveEncounter(
                             id = "tower_${nearest.id}",
                             title = nearest.title.uppercase(),
                             region = nearest.region,
@@ -997,18 +1167,30 @@ class GameViewModel(
                     }
                     WorldInteractableType.CAMPFIRE -> {
                         restAndSleep(6f)
-                        toastMsg = "Rested by the warm campfire (+Stamina, +6h)"
+                        toastMsg = if (isPt) "Descansou na fogueira (+Energia, +6h)" else "Rested by the warm campfire (+Stamina, +6h)"
                     }
                     WorldInteractableType.REDSTONE_GATE -> {
                         questStage = 6
-                        openEncounter = ActiveEncounter(
+                        openEncounter = if (isPt) ActiveEncounter(
+                            id = "redstone_climax",
+                            title = "PORTÃO FEDERAL SETOR-7 — DEAD FREQUENCY",
+                            region = RegionId.REDSTONE,
+                            lines = listOf(
+                                DialogueLine("Dante", CharacterId.DANTE, "Aqui está a origem de 104.7 MHz. E o número do nosso voo clandestino está no registro da guarita.", FacialExpression.FOCUSED),
+                                DialogueLine("Rogério", CharacterId.ROGERIO, "Dante... essa frequência não era ataque. Era um sinal de socorro automático do subsolo.", FacialExpression.SURPRISED),
+                                DialogueLine("Dante", CharacterId.DANTE, "Sobrevivemos à queda na ilha, reconstruímos uma perua e cruzamos 210 milhas até aqui. Hora de descobrir a verdade no Setor-7.", FacialExpression.CALM)
+                            ),
+                            choices = listOf(
+                                DialogueChoice("Continuar explorando o mundo aberto", "Modo Livre Liberado", "close")
+                            )
+                        ) else ActiveEncounter(
                             id = "redstone_climax",
                             title = "SECTOR-7 FEDERAL GATE — DEAD FREQUENCY",
                             region = RegionId.REDSTONE,
                             lines = listOf(
                                 DialogueLine("Dante", CharacterId.DANTE, "Here it is—the origin of 104.7 MHz. And our flight manifest number is posted on the security gate log.", FacialExpression.FOCUSED),
-                                DialogueLine("Rogério", CharacterId.ROGERIO, "Dante... that 'Dead Frequency' wasn't jamming us. It was an automated distress transponder from the black-site underground.", FacialExpression.SURPRISED),
-                                DialogueLine("Dante", CharacterId.DANTE, "We survived a crash in Hollow Creek, rebuilt a dead station wagon, and drove 210 miles across desert and mountain to get here. Let's hand over the manifest and uncover what they buried in Sector-7.", FacialExpression.CALM)
+                                DialogueLine("Rogério", CharacterId.ROGERIO, "Dante... that 'Dead Frequency' wasn't jamming us. It was an automated distress transponder from underground.", FacialExpression.SURPRISED),
+                                DialogueLine("Dante", CharacterId.DANTE, "We survived the island crash, rebuilt a dead wagon, and drove 210 miles here. Time to uncover what they buried in Sector-7.", FacialExpression.CALM)
                             ),
                             choices = listOf(
                                 DialogueChoice("Continue exploring the open world", "Free Roam Unlocked", "close")
@@ -1021,7 +1203,6 @@ class GameViewModel(
                 vehicle = vehicle.copy(hoodOpen = true)
                 openRepair = true
             } else {
-                // Check nearby pedestrian
                 val ped = pedestrians.minByOrNull { hypot(c.x - it.x, c.z - it.z) }
                 if (ped != null && hypot(c.x - ped.x, c.z - ped.z) <= 5.0f) {
                     openEncounter = ActiveEncounter(
@@ -1030,11 +1211,11 @@ class GameViewModel(
                         region = RegionId.fromZ(ped.z),
                         lines = listOf(
                             DialogueLine(ped.name, null, "\"${ped.dialogLine}\"", FacialExpression.CALM),
-                            DialogueLine(activeChar.displayName, activeChar, "Appreciate the tip. Safe roads out here.", FacialExpression.CALM)
+                            DialogueLine(activeChar.displayName, activeChar, if (isPt) "Valeu pela dica. Boa estrada." else "Appreciate the tip. Safe roads out here.", FacialExpression.CALM)
                         )
                     )
                 } else {
-                    toastMsg = "Nothing close enough to interact with."
+                    toastMsg = if (isPt) "Nada perto suficiente para interagir." else "Nothing close enough to interact with."
                 }
             }
         }
@@ -1048,7 +1229,7 @@ class GameViewModel(
             synchronized(simLock) { activeOverlay = ActiveOverlay.UNDER_HOOD_REPAIR }
             _hudState.update { it.copy(activeOverlay = ActiveOverlay.UNDER_HOOD_REPAIR) }
         }
-        if (openEncounter != null) showEncounter(openEncounter!!)
+        openEncounter?.let { showEncounter(it) }
         toastMsg?.let { postToast(it) }
         syncHudNow()
         saveGameAsync()
@@ -1148,13 +1329,13 @@ class GameViewModel(
 
     fun cycleCameraMode() {
         synchronized(simLock) {
-            val active = if (activeChar == CharacterId.DANTE) dante else rogerio
-            cameraMode = when {
-                !active.insideVehicle -> CameraMode.CHASE
-                cameraMode == CameraMode.CHASE -> CameraMode.COCKPIT
-                else -> CameraMode.CHASE
+            cameraMode = if (cameraMode == CameraMode.FIRST_PERSON || cameraMode == CameraMode.COCKPIT) {
+                CameraMode.CHASE
+            } else {
+                CameraMode.FIRST_PERSON
             }
             cameraOrbitYaw = 0f
+            cameraPitch = 0f
         }
         syncHudNow()
     }
@@ -1334,10 +1515,35 @@ class GameViewModel(
             rogerio = rogerio.copy(animation = CharacterAnimation.TALK)
             timedAnimRemaining = 2.4f
         }
-        val banter = when {
+        val banter = if (isPt) when {
+            !vehicle.isDrivable -> listOf(
+                DialogueLine("Rogério", CharacterId.ROGERIO, "Ainda precisamos instalar peças antes dessa perua 98 rodar.", FacialExpression.FOCUSED),
+                DialogueLine("Dante", CharacterId.DANTE, "Procure perto do hangar, tanques e destroços do jato. Siga os sinalizadores verdes.", FacialExpression.CALM)
+            )
+            reg == RegionId.HOLLOW_CREEK -> listOf(
+                DialogueLine("Dante", CharacterId.DANTE, "A perua está roncando bonito. Siga ao norte para pegar a Rota 66.", FacialExpression.CALM),
+                DialogueLine("Rogério", CharacterId.ROGERIO, "Se acharmos um diner, eu peço café por litro!", FacialExpression.AMUSED)
+            )
+            reg == RegionId.ROUTE_66 -> listOf(
+                DialogueLine("Rogério", CharacterId.ROGERIO, "A Rota 66 está estranhamente vazia. Até os orelhões estão zumbindo.", FacialExpression.CALM),
+                DialogueLine("Dante", CharacterId.DANTE, "O sinal 104.7 MHz fica mais forte quanto mais vamos para o norte.", FacialExpression.FOCUSED)
+            )
+            reg == RegionId.DRY_VALLEY -> listOf(
+                DialogueLine("Dante", CharacterId.DANTE, "Dry Valley tem uma boa oficina. Vale reforçar pneus e suspensão antes da serra.", FacialExpression.CALM),
+                DialogueLine("Rogério", CharacterId.ROGERIO, "Deixa que eu negocio desconto nas peças.", FacialExpression.AMUSED)
+            )
+            reg == RegionId.BLACK_MOUNTAIN -> listOf(
+                DialogueLine("Rogério", CharacterId.ROGERIO, "Cuidado com o precipício! Essa ponte não tem margem pra erro.", FacialExpression.SURPRISED),
+                DialogueLine("Dante", CharacterId.DANTE, "Mão firme no volante. Redstone está logo depois do túnel.", FacialExpression.FOCUSED)
+            )
+            else -> listOf(
+                DialogueLine("Dante", CharacterId.DANTE, "O Setor-7 de Redstone está logo adiante na avenida.", FacialExpression.FOCUSED),
+                DialogueLine("Rogério", CharacterId.ROGERIO, "Seja o que for essa 104.7 MHz, vamos descobrir juntos.", FacialExpression.CALM)
+            )
+        } else when {
             !vehicle.isDrivable -> listOf(
                 DialogueLine("Rogério", CharacterId.ROGERIO, "We still need ${vehicle.missingPartsSummary.joinToString(", ")} before this '98 beast rolls.", FacialExpression.FOCUSED),
-                DialogueLine("Dante", CharacterId.DANTE, "Check around the hangar, fuel tanks, and jet debris. Keep an eye on the green locator beacons.", FacialExpression.CALM)
+                DialogueLine("Dante", CharacterId.DANTE, "Check around the hangar, fuel tanks, and jet debris. Watch for green beacons.", FacialExpression.CALM)
             )
             reg == RegionId.HOLLOW_CREEK -> listOf(
                 DialogueLine("Dante", CharacterId.DANTE, "Station wagon is purring. Head north on the dirt road to hit Route 66.", FacialExpression.CALM),
@@ -1345,18 +1551,18 @@ class GameViewModel(
             )
             reg == RegionId.ROUTE_66 -> listOf(
                 DialogueLine("Rogério", CharacterId.ROGERIO, "Route 66 feels emptier than usual for '98. Even the payphones are humming.", FacialExpression.CALM),
-                DialogueLine("Dante", CharacterId.DANTE, "That 104.7 MHz tone is getting clearer the further north we push toward Dry Valley.", FacialExpression.FOCUSED)
+                DialogueLine("Dante", CharacterId.DANTE, "That 104.7 MHz tone is getting clearer further north.", FacialExpression.FOCUSED)
             )
             reg == RegionId.DRY_VALLEY -> listOf(
-                DialogueLine("Dante", CharacterId.DANTE, "Dry Valley has a proper auto shop. Good place to reinforce tires and suspension before the mountain.", FacialExpression.CALM),
-                DialogueLine("Rogério", CharacterId.ROGERIO, "Plus I can negotiate parts prices down. Nobody out-haggles Rogério Batista.", FacialExpression.AMUSED)
+                DialogueLine("Dante", CharacterId.DANTE, "Dry Valley has an auto shop. Good place to reinforce tires and suspension.", FacialExpression.CALM),
+                DialogueLine("Rogério", CharacterId.ROGERIO, "Plus I can negotiate parts prices down.", FacialExpression.AMUSED)
             )
             reg == RegionId.BLACK_MOUNTAIN -> listOf(
-                DialogueLine("Rogério", CharacterId.ROGERIO, "Watch those canyon edges! That bridge drops a hundred feet straight down.", FacialExpression.SURPRISED),
+                DialogueLine("Rogério", CharacterId.ROGERIO, "Watch those canyon edges! That bridge drops straight down.", FacialExpression.SURPRISED),
                 DialogueLine("Dante", CharacterId.DANTE, "Steady hands on the wheel. Redstone is just past the ridge tunnel.", FacialExpression.FOCUSED)
             )
             else -> listOf(
-                DialogueLine("Dante", CharacterId.DANTE, "Redstone Sector-7 is straight ahead down the boulevard. Time to finish this.", FacialExpression.FOCUSED),
+                DialogueLine("Dante", CharacterId.DANTE, "Redstone Sector-7 is straight ahead down the boulevard.", FacialExpression.FOCUSED),
                 DialogueLine("Rogério", CharacterId.ROGERIO, "Whatever's behind 104.7 MHz, we're walking in together.", FacialExpression.CALM)
             )
         }
@@ -1401,7 +1607,12 @@ class GameViewModel(
 
     fun saveNow() {
         saveGameAsync()
-        postToast(if (cloudRepository != null) "Journey synced to Cloud & Device." else "Journey saved to device.")
+        val msg = if (isPt) {
+            if (cloudRepository != null) "Salvo na nuvem e no celular." else "Progresso salvo no aparelho."
+        } else {
+            if (cloudRepository != null) "Journey synced to Cloud & Device." else "Journey saved to device."
+        }
+        postToast(msg)
     }
 
     private fun saveGameAsync() {
@@ -1435,6 +1646,8 @@ class GameViewModel(
     }
 
     private fun syncHudNow() {
+        val lang = settingsState.value.language
+        val pt = lang == GameLanguage.PT
         val snapshot = synchronized(simLock) {
             val active = if (activeChar == CharacterId.DANTE) dante else rogerio
             val reg = RegionId.fromZ(vehicle.z)
@@ -1446,14 +1659,22 @@ class GameViewModel(
                     .minByOrNull { it.second }?.first
             } else null
 
-            val objective = when {
+            val objective = if (pt) when {
+                !vehicle.isDrivable -> "Montar Perua 1998 (faltam ${vehicle.missingPartsSummary.size} peças)"
+                reg == RegionId.HOLLOW_CREEK -> "Dirija para o norte saindo da Ilha até a Rota 66"
+                reg == RegionId.ROUTE_66 -> "Siga pela Rota 66 até Dry Valley"
+                reg == RegionId.DRY_VALLEY -> "Revise a perua em Dry Valley para Black Mountain"
+                reg == RegionId.BLACK_MOUNTAIN -> "Atravesse a ponte e o túnel de Black Mountain até Redstone"
+                questStage < 6 -> "Chegue ao Portão Setor-7 no sul de Redstone"
+                else -> "Frequência Decodificada — Exploração Livre"
+            } else when {
                 !vehicle.isDrivable -> "Rebuild Station Wagon (${vehicle.missingPartsSummary.size} needed): ${vehicle.missingPartsSummary.take(2).joinToString(", ")}"
                 reg == RegionId.HOLLOW_CREEK -> "Drive north out of Hollow Creek toward Route 66"
-                reg == RegionId.ROUTE_66 -> "Travel Route 66 — stop at Starlight Diner or Gas Station & reach Dry Valley"
-                reg == RegionId.DRY_VALLEY -> "Explore Dry Valley & prep the car for Black Mountain Pass"
+                reg == RegionId.ROUTE_66 -> "Travel Route 66 toward Dry Valley"
+                reg == RegionId.DRY_VALLEY -> "Prep the wagon in Dry Valley for Black Mountain Pass"
                 reg == RegionId.BLACK_MOUNTAIN -> "Cross Black Mountain Bridge & Tunnel into Redstone"
-                questStage < 6 -> "Reach Sector-7 Federal Gate in South Redstone (Z: 2110)"
-                else -> "Dead Frequency Decoded — Free Roam across all 5 regions"
+                questStage < 6 -> "Reach Sector-7 Federal Gate in South Redstone"
+                else -> "Dead Frequency Decoded — Free Roam"
             }
 
             Triple(
@@ -1486,7 +1707,7 @@ class GameViewModel(
                 isNearVehicle = nearCar,
                 canEnterVehicle = nearCar && !(if (actChar == CharacterId.DANTE) d else r).insideVehicle,
                 inventory = inv,
-                radioChannels = defaultRadioChannels(reg)
+                radioChannels = defaultRadioChannels(reg, lang)
             )
         }
     }
